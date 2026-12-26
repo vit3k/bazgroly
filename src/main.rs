@@ -90,8 +90,8 @@ struct App {
     own_color: Hsv,
     /// Położenie suwaka 0-1.
     size: f32,
-    /// Miejsce otwartego wyboru koloru. Tam pióro nie rysuje.
-    picker: Option<Rect>,
+    /// Miejsce otwartego panelu własnego koloru. Tam pióro nie rysuje.
+    color_panel: Option<Rect>,
 }
 
 impl App {
@@ -132,7 +132,7 @@ impl App {
                 value: 0.75,
             },
             size: 0.35,
-            picker: None,
+            color_panel: None,
         }
     }
 
@@ -158,11 +158,11 @@ impl App {
         };
         match event.phase {
             Phase::Down => {
-                let on_picker = self.picker.is_some_and(|r| r.contains(event.pos));
-                if on_picker || !self.view.rect().contains(event.pos) {
+                let on_panel = self.color_panel.is_some_and(|r| r.contains(event.pos));
+                if on_panel || !self.view.rect().contains(event.pos) {
                     return;
                 }
-                self.picker = None;
+                self.color_panel = None;
                 self.photo_error = None;
                 let color = self.rgb();
                 match self.mode {
@@ -206,7 +206,7 @@ impl App {
 
     fn open_gallery(&mut self, ui: &Ui) {
         self.forget_photo();
-        self.picker = None;
+        self.color_panel = None;
         self.drawing.end_stroke();
         self.autosave.settle(&self.drawing);
         self.gallery = Some(Gallery::open(self.autosave.store(), ui.ctx()));
@@ -223,7 +223,7 @@ impl App {
         if self.photo.is_some() {
             return;
         }
-        self.picker = None;
+        self.color_panel = None;
         self.photo_error = None;
         match clipboard::photo() {
             Some(source) => self.photo = Some(Picker::paste(source, ui.ctx())),
@@ -366,7 +366,7 @@ impl App {
             self.photo.is_none(),
         );
         if photo {
-            self.picker = None;
+            self.color_panel = None;
             self.photo_error = None;
             self.photo = Some(Picker::open(frame, ui.ctx()));
         }
@@ -467,17 +467,17 @@ impl App {
             let fill = widgets::color(rgb);
             if widgets::swatch(ui, center, name, fill, self.color == i, i == OWN) {
                 self.color = i;
-                // Właściwe miejsce wyliczy color_picker w tej samej klatce.
-                self.picker = (i == OWN).then_some(Rect::NOTHING);
+                // Właściwe miejsce wyliczy widgets::color_panel w tej samej klatce.
+                self.color_panel = (i == OWN).then_some(Rect::NOTHING);
                 if self.mode == Mode::Draw(Tool::Eraser) {
                     self.mode = Mode::Draw(Tool::Paintbrush);
                 }
             }
         }
-        if self.picker.is_some() {
+        if self.color_panel.is_some() {
             let corner = area.max - vec2(20.0, 76.0);
-            let (rect, done) = widgets::color_picker(ui, corner, &mut self.own_color);
-            self.picker = (!done).then_some(rect);
+            let (rect, done) = widgets::color_panel(ui, corner, &mut self.own_color);
+            self.color_panel = (!done).then_some(rect);
         }
     }
 
@@ -501,7 +501,7 @@ impl App {
         let Some(pos) = ui.input(|i| i.pointer.latest_pos()) else {
             return;
         };
-        let covered = self.picker.is_some_and(|r| r.contains(pos));
+        let covered = self.color_panel.is_some_and(|r| r.contains(pos));
         if covered || !self.view.rect().contains(pos) {
             return;
         }
