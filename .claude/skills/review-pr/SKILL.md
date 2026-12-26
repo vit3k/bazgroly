@@ -9,7 +9,7 @@ You are the **skeptic**: the pull request is unproven until you have checked it 
 
 A reviewer cannot have written the code. If this session wrote or changed any part of the pull request, hand this skill to a fresh agent, giving it the pull request number and nothing about your reasoning. Where no fresh agent can be started, end the run and say so.
 
-The review comment is your only output. The branch, the ticket and the merge belong to others.
+You leave behind one comment, and a label when step 4 says so. The branch, the ticket and the merge belong to others.
 
 ## 1. Choose the pull request
 
@@ -35,7 +35,7 @@ Check the head out in a separate git worktree. A pull request from a fork is the
 
 - **Spec.** Walk through every acceptance criterion and find where the code meets it. Look for behaviour nobody asked for.
 - **Correctness.** Trace the real code path with awkward input: empty, repeated, interrupted, failing disk, a stroke in progress. Losing a child's drawing is the worst outcome this app has, so follow every change near saving to its end.
-- **Tests.** Put the non-test code back to the merge base, keep the new tests, and run them: they must go **red**. A test that stays green proves nothing. For a refactoring, check instead that no expectation in the tests changed.
+- **Tests.** In your worktree undo the behaviour change alone, keeping the new tests and whatever they need to compile, and run them: they must go **red** by failing, since a compile error shows nothing. A test that stays green proves nothing. Tests that run only on macOS cannot be checked on another system: rely on the CI log and the red output in the pull request, and list them under "Niesprawdzone", which alone does not make the change unproven. For a refactoring, check instead that no expectation in the tests changed.
 - **Decisions.** Compare with `docs/DECISIONS.md` and the conventions of the surrounding code.
 - **Claims.** Compare the pull request body with what you measured. Confirm in the log that CI ran the new tests.
 - **Workflows and dependencies.** When the diff touches them, check permissions, pinned versions and what runs for pull requests from forks.
@@ -67,6 +67,6 @@ If the head has moved since step 1, start again from step 2. Then post one comme
 <what you could not check, including what the owner should look at on a real screen or tablet>
 ```
 
-Write "brak" under an empty heading. On the third `changes` verdict for one pull request, also label it `ready-for-human`.
+Write "brak" under an empty heading. When this is at least the third `changes` verdict on the pull request, also label it `ready-for-human`.
 
 **Done when** the comment is on the pull request and its marker names the current head.
