@@ -41,15 +41,21 @@ mod macos {
 
     #[cfg(test)]
     mod tests {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
         use objc2::rc::Retained;
         use objc2_app_kit::NSPasteboardTypeString;
         use objc2_foundation::NSData;
 
         use super::*;
 
-        /// Osobny schowek, żeby test nie ruszał systemowego.
+        /// Osobny schowek, żeby test nie ruszał systemowego. Nazwa jest własna, bo
+        /// `pasteboardWithUniqueName` tworzy ją z czasu i równoległe testy dostawały ten sam schowek.
         fn pasteboard(items: &[(&str, &[u8])]) -> Retained<NSPasteboard> {
-            let pasteboard = NSPasteboard::pasteboardWithUniqueName();
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let number = NEXT.fetch_add(1, Ordering::Relaxed);
+            let name = format!("bazgroly-test-{}-{number}", std::process::id());
+            let pasteboard = NSPasteboard::pasteboardWithName(&NSString::from_str(&name));
             pasteboard.clearContents();
             for (name, bytes) in items {
                 let data = NSData::with_bytes(bytes);
