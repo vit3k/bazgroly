@@ -70,6 +70,8 @@ Zdjęcie i farba to osobne warstwy. Odrzucono wtopienie zdjęcia w kartkę, bo �
 
 Granice wyznaczają farba i zdjęcie, co dobrze działa na kolorowankach z wyraźnym konturem. Znany koszt: na zwykłych zdjęciach krawędzie mogą być poszarpane, stąd tolerancja koloru.
 
+Kredka zostawia w konturze dziurki, przez które kolor zalewał całą kartkę. Dlatego wypełnianie zamyka szczeliny do około 8 px, ale tylko w farbie. W zdjęciu szum dziurawiłby wypełnienie, więc tam granice są dokładne.
+
 ## D9. Stała kartka 2560x1600
 
 Prace wyglądają tak samo na każdym komputerze i nadają się do druku. Odrzucono rozmiar zależny od ekranu. Jedna warstwa RGBA to około 16 MB, więc cofanie powinno zapisywać tylko zmienione fragmenty.

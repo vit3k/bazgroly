@@ -31,11 +31,11 @@ Makieta: [makieta.html](makieta.html), do otwarcia w przeglądarce. To wzór wyg
 
 Bez egui, z testami jednostkowymi. Działa też na Linuksie.
 
-- [ ] Kartka z warstwami tła i farby oraz ich składanie
-- [ ] Kreska z próbek (pozycja, nacisk), z wygładzaniem pozycji i nacisku oraz krzywą nacisku
-- [ ] Pędzel, kredka, gumka
-- [ ] Wypełnianie z tolerancją
-- [ ] Cofnij i ponów na zmienionych fragmentach
+- [x] Kartka z warstwami tła i farby oraz ich składanie
+- [x] Kreska z próbek (pozycja, nacisk), z wygładzaniem pozycji i nacisku oraz krzywą nacisku
+- [x] Pędzel, kredka, gumka
+- [x] Wypełnianie z tolerancją
+- [x] Cofnij i ponów na zmienionych fragmentach
 
 **Gotowe, gdy:** testy potwierdzają, że gumka nie zmienia tła, wypełnianie zatrzymuje się na granicach, a cofnięcie przywraca dokładnie poprzedni obraz.
 
@@ -53,6 +53,7 @@ Bez egui, z testami jednostkowymi. Działa też na Linuksie.
 - [ ] Okno wyboru pliku (crate `rfd`)
 - [ ] JPEG i PNG z orientacją EXIF
 - [ ] Dopasowanie do kartki bez przycinania
+- [ ] Dobrać tolerancję wypełniania na prawdziwych zdjęciach
 - [ ] **[Mac]** HEIC przez ImageIO
 
 **Gotowe, gdy:** pionowe zdjęcie z iPhone'a wczytuje się w całości i nieobrócone.

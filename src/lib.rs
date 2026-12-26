@@ -1,1 +1,12 @@
-//! Rdzeń aplikacji Bazgroły. Na razie pusty, powstanie w zadaniu 3.
+//! Rdzeń aplikacji Bazgroły: kartka, narzędzia, wypełnianie i cofanie.
+//! Nie zależy od okna ani od systemu, dzięki czemu da się go testować bez ekranu.
+
+mod bitmap;
+mod drawing;
+mod fill;
+mod stroke;
+
+pub use bitmap::{Bitmap, Rect, Rgba};
+pub use drawing::{Drawing, HEIGHT, UNDO_STEPS, WIDTH};
+pub use fill::DEFAULT_TOLERANCE;
+pub use stroke::{Brush, MOUSE_PRESSURE, Rgb, Sample, Tool};
