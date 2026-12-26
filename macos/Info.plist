@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>Bazgroły</string>
+	<key>CFBundleDisplayName</key>
+	<string>Bazgroły</string>
+	<key>CFBundleIdentifier</key>
+	<string>pl.bazgroly.app</string>
+	<key>CFBundleExecutable</key>
+	<string>bazgroly</string>
+	<key>CFBundleIconFile</key>
+	<string>ikona</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>WERSJA</string>
+	<key>CFBundleVersion</key>
+	<string>WERSJA</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<!-- Polskie okno wyboru pliku. -->
+	<key>CFBundleDevelopmentRegion</key>
+	<string>pl</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>pl</string>
+	</array>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.graphics-design</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+</dict>
+</plist>

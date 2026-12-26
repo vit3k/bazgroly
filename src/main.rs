@@ -605,7 +605,9 @@ fn install_font(ctx: &egui::Context) {
 fn main() -> eframe::Result {
     let mut viewport = egui::ViewportBuilder::default()
         .with_inner_size(DESIGN)
-        .with_min_inner_size(DESIGN / 2.0);
+        .with_min_inner_size(DESIGN / 2.0)
+        // Pusta ikona zostawia tę z paczki, zamiast logo egui.
+        .with_icon(egui::IconData::default());
     let mut cover = None;
     // `BAZGROLY_OKNO` uruchamia zwykłe okno, do pracy nad kodem.
     if std::env::var_os("BAZGROLY_OKNO").is_none() {

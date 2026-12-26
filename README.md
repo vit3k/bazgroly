@@ -20,4 +20,12 @@ Prosta aplikacja do rysowania dla dziecka 7+, inspirowana Tux Paint. Dodaje dwie
 5. Sprawdź nacisk w programie testowym: `cargo run --example nacisk`. Dalsze prace opisują [zadania](docs/TASKS.md).
 6. Uruchom aplikację: `cargo run --release`. Rysunki zapisują się w `~/Pictures/Bazgroly`, inny katalog do testów ustawia zmienna `BAZGROLY_KATALOG`. Aplikacja działa na pełnym ekranie, a `BAZGROLY_OKNO=1 cargo run --release` otwiera zwykłe okno.
 
+## Aplikacja w Docku
+
+`./macos/paczka.sh` buduje `target/Bazgroły.app`. Przeciągnij ją do katalogu Aplikacje, a stamtąd do Docka. Po zmianach w kodzie zbuduj paczkę ponownie i podmień aplikację.
+
+Paczka jest na tego Maca: nie ma podpisu Apple, więc na innym komputerze system ją zablokuje.
+
+Ikona powstała z `assets/ikona.svg`. Po zmianie rysunku trzeba osobno przygotować `assets/ikona.icns`, skrypt tego nie robi.
+
 Praca z Claude Code: uruchom `claude` w katalogu repo i napisz „Przeczytaj docs/ i zrób następne zadanie".

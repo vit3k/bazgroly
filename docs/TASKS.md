@@ -77,7 +77,7 @@ Okno do samego rysowania powstało przed zadaniami 4 i 5.
 
 ## 7. Paczka na macOS
 
-- [ ] `Bazgroły.app` z ikoną, uruchamiana z Docka
+- [x] `Bazgroły.app` z ikoną, uruchamiana z Docka
 - [ ] Próba z dzieckiem i lista poprawek
 
 ## 8. Windows

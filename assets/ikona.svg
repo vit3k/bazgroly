@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Siatka ikon macOS: kafelek 824 px z marginesem 100 px. -->
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="#ffffff"/>
+  <path fill="none" stroke="#1f74e0" stroke-width="76" stroke-linecap="round" stroke-linejoin="round" d="M236 470C300 330 392 262 424 330S262 640 330 690 536 296 612 350 440 690 520 738 700 480 790 560"/>
+</svg>
