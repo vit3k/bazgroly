@@ -360,9 +360,9 @@ fn gradient(rect: Rect, columns: u32, rows: u32, f: impl Fn(f32, f32) -> Color32
     mesh
 }
 
-/// Wybór własnego koloru. `corner` to prawy dolny róg panelu.
+/// Panel własnego koloru. `corner` to jego prawy dolny róg.
 /// Zwraca zajęty prostokąt i czy kliknięto „Gotowe".
-pub fn color_picker(ui: &Ui, corner: Pos2, hsv: &mut Hsv) -> (Rect, bool) {
+pub fn color_panel(ui: &Ui, corner: Pos2, hsv: &mut Hsv) -> (Rect, bool) {
     let size = vec2(320.0, 314.0);
     let rect = Rect::from_min_size(corner - size, size);
     let mut done = false;

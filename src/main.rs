@@ -63,7 +63,7 @@ const COLORS: [(&str, Rgb); 24] = [
 const OWN: usize = COLORS.len();
 const BLUE: usize = 19;
 
-#[derive(Clone, Copy, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 enum Mode {
     Draw(Tool),
     Fill,
@@ -90,8 +90,8 @@ struct App {
     own_color: Hsv,
     /// Położenie suwaka 0-1.
     size: f32,
-    /// Miejsce otwartego wyboru koloru. Tam pióro nie rysuje.
-    picker: Option<Rect>,
+    /// Miejsce otwartego panelu własnego koloru. Tam pióro nie rysuje.
+    color_panel: Option<Rect>,
 }
 
 impl App {
@@ -132,7 +132,7 @@ impl App {
                 value: 0.75,
             },
             size: 0.35,
-            picker: None,
+            color_panel: None,
         }
     }
 
@@ -158,11 +158,11 @@ impl App {
         };
         match event.phase {
             Phase::Down => {
-                let on_picker = self.picker.is_some_and(|r| r.contains(event.pos));
-                if on_picker || !self.view.rect().contains(event.pos) {
+                let on_panel = self.color_panel.is_some_and(|r| r.contains(event.pos));
+                if on_panel || !self.view.rect().contains(event.pos) {
                     return;
                 }
-                self.picker = None;
+                self.color_panel = None;
                 self.photo_error = None;
                 let color = self.rgb();
                 match self.mode {
@@ -206,7 +206,7 @@ impl App {
 
     fn open_gallery(&mut self, ui: &Ui) {
         self.forget_photo();
-        self.picker = None;
+        self.color_panel = None;
         self.drawing.end_stroke();
         self.autosave.settle(&self.drawing);
         self.gallery = Some(Gallery::open(self.autosave.store(), ui.ctx()));
@@ -223,7 +223,7 @@ impl App {
         if self.photo.is_some() {
             return;
         }
-        self.picker = None;
+        self.color_panel = None;
         self.photo_error = None;
         match clipboard::photo() {
             Some(source) => self.photo = Some(Picker::paste(source, ui.ctx())),
@@ -366,7 +366,7 @@ impl App {
             self.photo.is_none(),
         );
         if photo {
-            self.picker = None;
+            self.color_panel = None;
             self.photo_error = None;
             self.photo = Some(Picker::open(frame, ui.ctx()));
         }
@@ -455,32 +455,6 @@ impl App {
         widgets::slider(ui, slider, &mut self.size);
     }
 
-    fn colors(&mut self, ui: &Ui, area: Rect) {
-        const STEP: f32 = 45.0;
-        let first = area.center().x - OWN as f32 * STEP / 2.0;
-        for i in 0..=OWN {
-            let (name, rgb) = COLORS
-                .get(i)
-                .copied()
-                .unwrap_or(("własny kolor", self.own_color.rgb()));
-            let center = pos2(first + i as f32 * STEP, area.bottom() - COLOR_BAR / 2.0);
-            let fill = widgets::color(rgb);
-            if widgets::swatch(ui, center, name, fill, self.color == i, i == OWN) {
-                self.color = i;
-                // Właściwe miejsce wyliczy color_picker w tej samej klatce.
-                self.picker = (i == OWN).then_some(Rect::NOTHING);
-                if self.mode == Mode::Draw(Tool::Eraser) {
-                    self.mode = Mode::Draw(Tool::Paintbrush);
-                }
-            }
-        }
-        if self.picker.is_some() {
-            let corner = area.max - vec2(20.0, 76.0);
-            let (rect, done) = widgets::color_picker(ui, corner, &mut self.own_color);
-            self.picker = (!done).then_some(rect);
-        }
-    }
-
     fn paper(&mut self, ui: &Ui) {
         let texture = self
             .texture
@@ -501,7 +475,7 @@ impl App {
         let Some(pos) = ui.input(|i| i.pointer.latest_pos()) else {
             return;
         };
-        let covered = self.picker.is_some_and(|r| r.contains(pos));
+        let covered = self.color_panel.is_some_and(|r| r.contains(pos));
         if covered || !self.view.rect().contains(pos) {
             return;
         }
@@ -524,9 +498,56 @@ impl App {
         self.paste_shortcut(ui);
         self.top_bar(ui, frame, area);
         self.tools(ui, area);
-        self.colors(ui, area);
+        color_bar(
+            ui,
+            area,
+            &mut self.mode,
+            &mut self.color,
+            &mut self.own_color,
+            &mut self.color_panel,
+        );
         self.paper(ui);
         self.cursor(ui);
+    }
+}
+
+/// Pasek kolorów i panel własnego koloru. Nie jest metodą `App`, żeby dało się go
+/// sprawdzić bez okna.
+fn color_bar(
+    ui: &Ui,
+    area: Rect,
+    mode: &mut Mode,
+    color: &mut usize,
+    own_color: &mut Hsv,
+    color_panel: &mut Option<Rect>,
+) {
+    const STEP: f32 = 45.0;
+    let first = area.center().x - OWN as f32 * STEP / 2.0;
+    let mut chosen = false;
+    for i in 0..=OWN {
+        let (name, rgb) = COLORS
+            .get(i)
+            .copied()
+            .unwrap_or(("własny kolor", own_color.rgb()));
+        let center = pos2(first + i as f32 * STEP, area.bottom() - COLOR_BAR / 2.0);
+        let fill = widgets::color(rgb);
+        if widgets::swatch(ui, center, name, fill, *color == i, i == OWN) {
+            *color = i;
+            // Właściwe miejsce wyliczy widgets::color_panel w tej samej klatce.
+            *color_panel = (i == OWN).then_some(Rect::NOTHING);
+            chosen = true;
+        }
+    }
+    if color_panel.is_some() {
+        let corner = area.max - vec2(20.0, 76.0);
+        let before = *own_color;
+        let (rect, done) = widgets::color_panel(ui, corner, own_color);
+        *color_panel = (!done).then_some(rect);
+        chosen |= *own_color != before;
+    }
+    // Gumka nie ma koloru, więc wybranie go znaczy, że dziecko chce malować.
+    if chosen && *mode == Mode::Draw(Tool::Eraser) {
+        *mode = Mode::Draw(Tool::Paintbrush);
     }
 }
 
@@ -625,4 +646,121 @@ fn main() -> eframe::Result {
         options,
         Box::new(|cc| Ok(Box::new(App::new(cc, cover)))),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const AREA: Rect = Rect::from_min_max(Pos2::ZERO, pos2(1280.0, 800.0));
+    /// Kółko własnego koloru na końcu paska.
+    const OWN_SWATCH: Pos2 = pos2(1180.0, 769.0);
+    /// Punkt na polu odcieni otwartego panelu.
+    const SHADE: Pos2 = pos2(1000.0, 450.0);
+    /// Punkt na pasku barw otwartego panelu.
+    const HUE: Pos2 = pos2(1000.0, 634.0);
+
+    /// Pasek kolorów bez okna, obsługiwany udawaną myszą.
+    struct Bar {
+        ctx: egui::Context,
+        mode: Mode,
+        color: usize,
+        own_color: Hsv,
+        color_panel: Option<Rect>,
+    }
+
+    impl Bar {
+        /// Z otwartym panelem i narzędziem wybranym dopiero potem.
+        fn with_open_panel(mode: Mode) -> Self {
+            let mut bar = Self {
+                ctx: egui::Context::default(),
+                mode: Mode::Draw(Tool::Paintbrush),
+                color: BLUE,
+                own_color: Hsv {
+                    hue: 165.0,
+                    saturation: 0.55,
+                    value: 0.75,
+                },
+                color_panel: None,
+            };
+            bar.frame(vec![]);
+            bar.click(OWN_SWATCH);
+            assert_eq!(bar.color, OWN);
+            for pos in [SHADE, HUE] {
+                assert!(bar.color_panel.is_some_and(|r| r.contains(pos)));
+            }
+            bar.mode = mode;
+            bar
+        }
+
+        fn frame(&mut self, events: Vec<Event>) {
+            let input = egui::RawInput {
+                screen_rect: Some(AREA),
+                events,
+                ..Default::default()
+            };
+            let ctx = self.ctx.clone();
+            ctx.run_ui(input, |ui| {
+                color_bar(
+                    ui,
+                    AREA,
+                    &mut self.mode,
+                    &mut self.color,
+                    &mut self.own_color,
+                    &mut self.color_panel,
+                );
+            })
+            .drop_without_applying_deltas();
+        }
+
+        fn click(&mut self, pos: Pos2) {
+            let button = |pressed| Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            };
+            self.frame(vec![Event::PointerMoved(pos)]);
+            self.frame(vec![button(true)]);
+            self.frame(vec![button(false)]);
+        }
+    }
+
+    #[test]
+    fn zmiana_wlasnego_koloru_wylacza_gumke() {
+        for pos in [SHADE, HUE] {
+            let mut bar = Bar::with_open_panel(Mode::Draw(Tool::Eraser));
+            let before = bar.own_color;
+            bar.click(pos);
+            assert_ne!(bar.own_color, before);
+            assert_eq!(bar.mode, Mode::Draw(Tool::Paintbrush));
+        }
+    }
+
+    #[test]
+    fn gumka_zostaje_gdy_kolor_sie_nie_zmienil() {
+        let mut bar = Bar::with_open_panel(Mode::Draw(Tool::Eraser));
+        let before = bar.own_color;
+        bar.frame(vec![]);
+        // Biały brzeg panelu.
+        bar.click(pos2(945.0, 415.0));
+        assert_eq!(bar.own_color, before);
+        assert!(bar.color_panel.is_some());
+        assert_eq!(bar.mode, Mode::Draw(Tool::Eraser));
+    }
+
+    #[test]
+    fn zmiana_wlasnego_koloru_nie_rusza_innych_narzedzi() {
+        for mode in [
+            Mode::Draw(Tool::Paintbrush),
+            Mode::Draw(Tool::Crayon),
+            Mode::Fill,
+        ] {
+            let mut bar = Bar::with_open_panel(mode);
+            let before = bar.own_color;
+            bar.click(SHADE);
+            assert_ne!(bar.own_color, before);
+            assert_eq!(bar.mode, mode);
+        }
+    }
 }
