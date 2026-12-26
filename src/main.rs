@@ -455,32 +455,6 @@ impl App {
         widgets::slider(ui, slider, &mut self.size);
     }
 
-    fn colors(&mut self, ui: &Ui, area: Rect) {
-        const STEP: f32 = 45.0;
-        let first = area.center().x - OWN as f32 * STEP / 2.0;
-        for i in 0..=OWN {
-            let (name, rgb) = COLORS
-                .get(i)
-                .copied()
-                .unwrap_or(("własny kolor", self.own_color.rgb()));
-            let center = pos2(first + i as f32 * STEP, area.bottom() - COLOR_BAR / 2.0);
-            let fill = widgets::color(rgb);
-            if widgets::swatch(ui, center, name, fill, self.color == i, i == OWN) {
-                self.color = i;
-                // Właściwe miejsce wyliczy widgets::color_panel w tej samej klatce.
-                self.color_panel = (i == OWN).then_some(Rect::NOTHING);
-                if self.mode == Mode::Draw(Tool::Eraser) {
-                    self.mode = Mode::Draw(Tool::Paintbrush);
-                }
-            }
-        }
-        if self.color_panel.is_some() {
-            let corner = area.max - vec2(20.0, 76.0);
-            let (rect, done) = widgets::color_panel(ui, corner, &mut self.own_color);
-            self.color_panel = (!done).then_some(rect);
-        }
-    }
-
     fn paper(&mut self, ui: &Ui) {
         let texture = self
             .texture
@@ -524,9 +498,51 @@ impl App {
         self.paste_shortcut(ui);
         self.top_bar(ui, frame, area);
         self.tools(ui, area);
-        self.colors(ui, area);
+        color_bar(
+            ui,
+            area,
+            &mut self.mode,
+            &mut self.color,
+            &mut self.own_color,
+            &mut self.color_panel,
+        );
         self.paper(ui);
         self.cursor(ui);
+    }
+}
+
+/// Pasek kolorów i panel własnego koloru. Nie jest metodą `App`, żeby dało się go
+/// sprawdzić bez okna.
+fn color_bar(
+    ui: &Ui,
+    area: Rect,
+    mode: &mut Mode,
+    color: &mut usize,
+    own_color: &mut Hsv,
+    color_panel: &mut Option<Rect>,
+) {
+    const STEP: f32 = 45.0;
+    let first = area.center().x - OWN as f32 * STEP / 2.0;
+    for i in 0..=OWN {
+        let (name, rgb) = COLORS
+            .get(i)
+            .copied()
+            .unwrap_or(("własny kolor", own_color.rgb()));
+        let center = pos2(first + i as f32 * STEP, area.bottom() - COLOR_BAR / 2.0);
+        let fill = widgets::color(rgb);
+        if widgets::swatch(ui, center, name, fill, *color == i, i == OWN) {
+            *color = i;
+            // Właściwe miejsce wyliczy widgets::color_panel w tej samej klatce.
+            *color_panel = (i == OWN).then_some(Rect::NOTHING);
+            if *mode == Mode::Draw(Tool::Eraser) {
+                *mode = Mode::Draw(Tool::Paintbrush);
+            }
+        }
+    }
+    if color_panel.is_some() {
+        let corner = area.max - vec2(20.0, 76.0);
+        let (rect, done) = widgets::color_panel(ui, corner, own_color);
+        *color_panel = (!done).then_some(rect);
     }
 }
 
