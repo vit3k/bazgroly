@@ -101,3 +101,7 @@ Na macOS usuwamy przez `NSFileManager`, a nie Findera: bez dodatkowej zgody syst
 Neutralne tło, ikony liniowe z podpisami i kolory jako kółka, żeby najważniejsza była kartka. Odrzucono styl „pudełko kredek", w którym narzędzia i kolory wyglądały jak przedmioty, bo był zbyt dziecinny.
 
 Przycisk Wklej dodano po akceptacji makiety, na prośbę użytkownika.
+
+## D14. Pełny ekran bez trybu systemowego
+
+Na macOS aplikacja otwiera okno bez ramki w rozmiarze całego ekranu i chowa pasek menu oraz Dock. Odrzucono systemowy pełny ekran: po animacji interfejs jeszcze około sekundy był mały, z czarnym pasem dookoła, a pasek menu mógł wysunąć się na przyciski. Skala interfejsu jest ustawiana przed pierwszą klatką, a pas z kamerą na ekranie MacBooka zostaje czarny.

@@ -83,7 +83,8 @@ Zapis idzie do pliku tymczasowego, potem zmiana nazwy, żeby awaria nie zniszczy
 
 ## Okno i wygląd
 
-- Pełny ekran. Zwykły przycisk wyjścia: jedno kliknięcie, bez pytania, bo praca jest zapisana.
+- Pełny ekran na najmniejszym ekranie zewnętrznym, czyli na tablecie. Gdy takiego nie ma albo tablet jest kopią ekranu, na głównym.
+- Zwykły przycisk wyjścia: jedno kliknięcie, bez pytania, bo praca jest zapisana. Gdy zapis się nie uda, aplikacja zostaje otwarta z komunikatem; zamknie ją Cmd+Q.
 - Styl minimalistyczny: neutralne tło, ikony liniowe z podpisami, kolory jako kółka.
 - Wyraźny kursor pokazujący aktualną grubość.
 - [Makieta](makieta.html) została zaakceptowana 2026-12-26 i obowiązuje przy kodowaniu interfejsu.

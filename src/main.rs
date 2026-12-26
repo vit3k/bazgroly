@@ -4,6 +4,7 @@ mod gallery;
 mod paper;
 mod pen;
 mod picker;
+mod screen;
 mod widgets;
 
 use std::sync::Arc;
@@ -11,7 +12,7 @@ use std::sync::Arc;
 use bazgroly::{Brush, DEFAULT_TOLERANCE, Drawing, HEIGHT, Rgb, Sample, Store, Tool, WIDTH};
 use eframe::egui::{
     self, Color32, CursorIcon, Event, ImageSource, Key, KeyboardShortcut, Modifiers, Pos2, Rect,
-    Stroke, StrokeKind, Ui, include_image, pos2, vec2,
+    Stroke, StrokeKind, Ui, ViewportCommand, include_image, pos2, vec2,
 };
 
 use autosave::Autosave;
@@ -19,10 +20,16 @@ use gallery::{Action, Gallery};
 use paper::{PaperTexture, View};
 use pen::{PenEvent, PenInput, Phase};
 use picker::{Picker, Progress};
+use screen::Cover;
 use widgets::{Hsv, Side};
 
 /// Rozmiar okna, dla którego podano wymiary w makiecie.
 const DESIGN: egui::Vec2 = vec2(1280.0, 800.0);
+
+/// Najmniejsza szerokość kolumny narzędzi. Tyle samo zostaje z prawej, żeby kartka była na środku.
+const TOOLS: f32 = 76.0;
+const TOP_BAR: f32 = 52.0;
+const COLOR_BAR: f32 = 62.0;
 
 const SAVE_FAILED: &str = "Nie udało się zapisać rysunku";
 
@@ -65,6 +72,8 @@ enum Mode {
 struct App {
     drawing: Drawing,
     autosave: Autosave,
+    /// Pas ekranu zajęty przez kamerę, w punktach okna.
+    notch: f32,
     /// Otwarta galeria zasłania kartkę.
     gallery: Option<Gallery>,
     /// Trwające wybieranie albo wczytywanie zdjęcia.
@@ -86,7 +95,7 @@ struct App {
 }
 
 impl App {
-    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    fn new(cc: &eframe::CreationContext<'_>, cover: Option<Cover>) -> Self {
         let ctx = &cc.egui_ctx;
         egui_extras::install_image_loaders(ctx);
         ctx.set_theme(egui::Theme::Light);
@@ -97,10 +106,18 @@ impl App {
             o.input_options.max_click_duration = f64::INFINITY;
         });
         install_font(ctx);
+        if let Some(cover) = &cover {
+            cover.hide_menu();
+            // Od pierwszej klatki, żeby interfejs nie powiększał się na oczach dziecka.
+            if let Some(size) = cover.size() {
+                ctx.set_zoom_factor(zoom_for(size));
+            }
+        }
         let (autosave, drawing) = Autosave::start(store(), ctx);
         Self {
             drawing,
             autosave,
+            notch: cover.map_or(0.0, |cover| cover.notch),
             gallery: None,
             photo: None,
             photo_error: None,
@@ -176,6 +193,15 @@ impl App {
             self.drawing = page;
         }
         changed
+    }
+
+    /// Bez pytania, bo rysunek jest zapisany. Gdy zapis się nie uda, aplikacja zostaje
+    /// z komunikatem, a zamknąć ją można przez Cmd+Q.
+    fn exit(&mut self, ui: &Ui) {
+        self.drawing.end_stroke();
+        if self.autosave.settle(&self.drawing) {
+            ui.ctx().send_viewport_cmd(ViewportCommand::Close);
+        }
     }
 
     fn open_gallery(&mut self, ui: &Ui) {
@@ -281,10 +307,21 @@ impl App {
     }
 
     fn top_bar(&mut self, ui: &Ui, frame: &eframe::Frame, area: Rect) {
-        let right = pos2(area.right() - 12.0, area.top() + 28.0);
-        let (redo_rect, redo) = widgets::bar_button(
+        let right = pos2(area.right() - 12.0, area.top() + TOP_BAR / 2.0);
+        let (exit_rect, exit) = widgets::bar_button(
             ui,
             right,
+            Side::Right,
+            include_image!("../assets/icons/exit.svg"),
+            "Wyjście",
+            true,
+        );
+        if exit {
+            self.exit(ui);
+        }
+        let (redo_rect, redo) = widgets::bar_button(
+            ui,
+            pos2(exit_rect.left() - 20.0, right.y),
             Side::Right,
             include_image!("../assets/icons/redo.svg"),
             "Ponów",
@@ -344,7 +381,7 @@ impl App {
         if paste {
             self.paste(ui);
         }
-        let center = pos2(area.center().x + 80.0, right.y);
+        let center = pos2(area.center().x + 65.0, right.y);
         if self.autosave.failed() {
             widgets::notice(ui, center, SAVE_FAILED);
         } else if let Some(text) = self.photo_error {
@@ -390,14 +427,15 @@ impl App {
                 include_image!("../assets/icons/fill.svg"),
             ),
         ];
-        let center = area.left() + 50.0;
-        let mut top = area.top() + 56.0;
+        // Tuż przy kartce, także na szerokim ekranie.
+        let center = self.view.rect().left() - 44.0;
+        let mut top = area.top() + TOP_BAR;
         for (mode, name, icon) in tools {
-            let rect = Rect::from_min_size(pos2(center - 39.0, top), vec2(78.0, 68.0));
+            let rect = Rect::from_min_size(pos2(center - 32.0, top), vec2(64.0, 64.0));
             if widgets::tool_button(ui, rect, icon, name, self.mode == mode) {
                 self.mode = mode;
             }
-            top += 74.0;
+            top += 70.0;
         }
 
         let diameter = self.brush_size() * self.view.scale;
@@ -425,7 +463,7 @@ impl App {
                 .get(i)
                 .copied()
                 .unwrap_or(("własny kolor", self.own_color.rgb()));
-            let center = pos2(first + i as f32 * STEP, area.bottom() - 36.0);
+            let center = pos2(first + i as f32 * STEP, area.bottom() - COLOR_BAR / 2.0);
             let fill = widgets::color(rgb);
             if widgets::swatch(ui, center, name, fill, self.color == i, i == OWN) {
                 self.color = i;
@@ -480,8 +518,8 @@ impl App {
     /// Ekran rysowania.
     fn page(&mut self, ui: &Ui, frame: &eframe::Frame, area: Rect) {
         self.view = View::fit(Rect::from_min_max(
-            area.min + vec2(100.0, 56.0),
-            area.max - vec2(20.0, 72.0),
+            area.min + vec2(TOOLS, TOP_BAR),
+            area.max - vec2(TOOLS, COLOR_BAR),
         ));
         self.paste_shortcut(ui);
         self.top_bar(ui, frame, area);
@@ -508,7 +546,9 @@ impl eframe::App for App {
             self.handle_pen(PenEvent { pos, ..event });
         }
 
-        let area = ctx.content_rect();
+        let screen = ctx.content_rect();
+        ui.painter().rect_filled(screen, 0.0, Color32::BLACK);
+        let area = screen.with_min_y(screen.top() + self.notch / zoom);
         ui.painter().rect_filled(area, 0.0, widgets::BACKGROUND);
         if gallery {
             self.show_gallery(ui, area);
@@ -518,8 +558,7 @@ impl eframe::App for App {
         self.autosave.update(&self.drawing, &ctx);
 
         // Cały interfejs rośnie razem z oknem.
-        let window = area.size() * zoom;
-        let wanted = (window / DESIGN).min_elem().clamp(0.25, 5.0);
+        let wanted = zoom_for(area.size() * zoom);
         if (wanted - zoom).abs() > 0.001 {
             ctx.set_zoom_factor(wanted);
         }
@@ -530,6 +569,11 @@ impl eframe::App for App {
         self.drawing.end_stroke();
         self.autosave.finish(&self.drawing);
     }
+}
+
+/// Skala interfejsu dla okna o podanym rozmiarze w punktach.
+fn zoom_for(window: egui::Vec2) -> f32 {
+    (window / DESIGN).min_elem().clamp(0.25, 5.0)
 }
 
 /// Katalog prac. `BAZGROLY_KATALOG` pozwala testować bez ruszania prawdziwych rysunków.
@@ -559,15 +603,24 @@ fn install_font(ctx: &egui::Context) {
 }
 
 fn main() -> eframe::Result {
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_inner_size(DESIGN)
+        .with_min_inner_size(DESIGN / 2.0);
+    let mut cover = None;
+    // `BAZGROLY_OKNO` uruchamia zwykłe okno, do pracy nad kodem.
+    if std::env::var_os("BAZGROLY_OKNO").is_none() {
+        cover = Cover::find();
+    }
+    if let Some(cover) = &cover {
+        viewport = cover.viewport(viewport);
+    }
     let options = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default()
-            .with_inner_size(DESIGN)
-            .with_min_inner_size(DESIGN / 2.0),
+        viewport,
         ..Default::default()
     };
     eframe::run_native(
         "Bazgroły",
         options,
-        Box::new(|cc| Ok(Box::new(App::new(cc)))),
+        Box::new(|cc| Ok(Box::new(App::new(cc, cover)))),
     )
 }

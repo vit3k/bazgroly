@@ -68,9 +68,10 @@ Okno do samego rysowania powstało przed zadaniami 4 i 5.
 - [x] Autozapis i nowa kartka
 - [x] Galeria
 - [x] Przycisk Zdjęcie
-- [ ] Przycisk Wyjście
-- [ ] **[Mac]** Pełny ekran na tablecie jako drugim monitorze
-- [ ] **[Mac]** Okno wyboru pliku poprawnie działa nad pełnym ekranem
+- [x] Przycisk Wyjście
+- [x] **[Mac]** Pełny ekran, wybór ekranu tabletu
+- [ ] **[Mac]** Sprawdzić pełny ekran na tablecie jako drugim monitorze
+- [x] **[Mac]** Okno wyboru pliku poprawnie działa nad pełnym ekranem
 
 **Gotowe, gdy:** dziecko samo rysuje, wczytuje zdjęcie, zamyka aplikację i wraca do pracy.
 
