@@ -108,6 +108,6 @@ Zmiana rozmiaru kartki wymaga przeniesienia starych prac, bo aplikacja otwiera t
 
 - `tests/rysowanie.rs`: kreski, gumka, wypełnianie, cofanie,
 - `tests/zapis.rs`: zapis, odczyt, uszkodzone pliki, usuwanie,
-- testy w plikach `src/`: autozapis, zdjęcia, schowek, współrzędne, wybór ekranu.
+- testy w plikach `src/`: autozapis, zdjęcia, schowek, współrzędne, wybór ekranu, pasek kolorów.
 
 Nacisk sprawdza się ręcznie na tablecie: `cargo run --example nacisk`.
