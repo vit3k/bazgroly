@@ -1,0 +1,339 @@
+mod paper;
+mod pen;
+mod widgets;
+
+use bazgroly::{Brush, DEFAULT_TOLERANCE, Drawing, HEIGHT, Rgb, Sample, Tool, WIDTH};
+use eframe::egui::{
+    self, Color32, CursorIcon, ImageSource, Key, KeyboardShortcut, Modifiers, Pos2, Rect, Stroke,
+    StrokeKind, Ui, include_image, pos2, vec2,
+};
+
+use paper::{PaperTexture, View};
+use pen::{PenEvent, PenInput, Phase};
+use widgets::Hsv;
+
+/// Rozmiar okna, dla którego podano wymiary w makiecie.
+const DESIGN: egui::Vec2 = vec2(1280.0, 800.0);
+
+const COLORS: [(&str, Rgb); 24] = [
+    ("czarny", [0x1d, 0x1d, 0x1f]),
+    ("szary", [0x7b, 0x7f, 0x86]),
+    ("jasnoszary", [0xc9, 0xcc, 0xd1]),
+    ("biały", [0xff, 0xff, 0xff]),
+    ("brązowy", [0x6b, 0x3f, 0x24]),
+    ("jasnobrązowy", [0xa8, 0x70, 0x3f]),
+    ("beżowy", [0xf2, 0xc9, 0xa1]),
+    ("bordowy", [0x8e, 0x1b, 0x2c]),
+    ("czerwony", [0xe3, 0x26, 0x2e]),
+    ("koralowy", [0xff, 0x6b, 0x5e]),
+    ("pomarańczowy", [0xff, 0x8a, 0x1f]),
+    ("miodowy", [0xff, 0xb5, 0x2e]),
+    ("żółty", [0xff, 0xe0, 0x3a]),
+    ("limonkowy", [0xc5, 0xe0, 0x63]),
+    ("jasnozielony", [0x5f, 0xbf, 0x3a]),
+    ("zielony", [0x1f, 0x8a, 0x3b]),
+    ("ciemnozielony", [0x0f, 0x5a, 0x3c]),
+    ("turkusowy", [0x1f, 0xb5, 0xa8]),
+    ("błękitny", [0x5c, 0xc8, 0xf5]),
+    ("niebieski", [0x1f, 0x74, 0xe0]),
+    ("granatowy", [0x1b, 0x2f, 0x7d]),
+    ("fioletowy", [0x7b, 0x3f, 0xc4]),
+    ("liliowy", [0xc0, 0x8b, 0xe8]),
+    ("różowy", [0xf4, 0x5f, 0xb0]),
+];
+/// Pozycja własnego koloru, za paletą.
+const OWN: usize = COLORS.len();
+const BLUE: usize = 19;
+
+#[derive(Clone, Copy, PartialEq)]
+enum Mode {
+    Draw(Tool),
+    Fill,
+}
+
+struct App {
+    drawing: Drawing,
+    /// Powstaje w pierwszej klatce, bo wcześniej egui nie zna limitu rozmiaru tekstury.
+    texture: Option<PaperTexture>,
+    pen: PenInput,
+    view: View,
+    mode: Mode,
+    /// Indeks w `COLORS` albo `OWN`.
+    color: usize,
+    own_color: Hsv,
+    /// Położenie suwaka 0-1.
+    size: f32,
+    /// Miejsce otwartego wyboru koloru. Tam pióro nie rysuje.
+    picker: Option<Rect>,
+}
+
+impl App {
+    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        let ctx = &cc.egui_ctx;
+        egui_extras::install_image_loaders(ctx);
+        ctx.set_theme(egui::Theme::Light);
+        ctx.options_mut(|o| o.zoom_with_keyboard = false);
+        install_font(ctx);
+        Self {
+            drawing: Drawing::default(),
+            texture: None,
+            pen: PenInput::new(ctx),
+            view: View::fit(Rect::ZERO),
+            mode: Mode::Draw(Tool::Paintbrush),
+            color: BLUE,
+            own_color: Hsv {
+                hue: 165.0,
+                saturation: 0.55,
+                value: 0.75,
+            },
+            size: 0.35,
+            picker: None,
+        }
+    }
+
+    fn rgb(&self) -> Rgb {
+        COLORS
+            .get(self.color)
+            .map_or_else(|| self.own_color.rgb(), |c| c.1)
+    }
+
+    /// Średnica pędzla w pikselach kartki. Kwadrat daje dokładniejszy wybór cienkich kresek.
+    fn brush_size(&self) -> f32 {
+        8.0 + self.size * self.size * 152.0
+    }
+
+    /// `event.pos` jest już w punktach egui.
+    fn handle_pen(&mut self, event: PenEvent) {
+        let at = self.view.to_paper(event.pos);
+        let sample = Sample {
+            x: at.x,
+            y: at.y,
+            pressure: event.pressure,
+            time: event.time,
+        };
+        match event.phase {
+            Phase::Down => {
+                let on_picker = self.picker.is_some_and(|r| r.contains(event.pos));
+                if on_picker || !self.view.rect().contains(event.pos) {
+                    return;
+                }
+                self.picker = None;
+                let color = self.rgb();
+                match self.mode {
+                    Mode::Draw(tool) => {
+                        let size = self.brush_size();
+                        self.drawing
+                            .begin_stroke(Brush { tool, color, size }, sample);
+                    }
+                    Mode::Fill => {
+                        let x = (at.x as usize).min(WIDTH - 1);
+                        let y = (at.y as usize).min(HEIGHT - 1);
+                        self.drawing.fill(x, y, color, DEFAULT_TOLERANCE);
+                    }
+                }
+            }
+            Phase::Move => self.drawing.extend_stroke(sample),
+            Phase::Up => self.drawing.end_stroke(),
+        }
+    }
+
+    fn top_bar(&mut self, ui: &Ui, area: Rect) {
+        let right = pos2(area.right() - 12.0, area.top() + 28.0);
+        let (left, redo) = widgets::bar_button(
+            ui,
+            right,
+            include_image!("../assets/icons/redo.svg"),
+            "Ponów",
+            self.drawing.can_redo(),
+        );
+        let (_, undo) = widgets::bar_button(
+            ui,
+            pos2(left - 4.0, right.y),
+            include_image!("../assets/icons/undo.svg"),
+            "Cofnij",
+            self.drawing.can_undo(),
+        );
+        // Dłuższy skrót pierwszy, bo krótszy też by do niego pasował.
+        let pressed = |modifiers| {
+            ui.input_mut(|i| i.consume_shortcut(&KeyboardShortcut::new(modifiers, Key::Z)))
+        };
+        if pressed(Modifiers::COMMAND | Modifiers::SHIFT) || redo {
+            self.drawing.redo();
+        } else if pressed(Modifiers::COMMAND) || undo {
+            self.drawing.undo();
+        }
+    }
+
+    fn tools(&mut self, ui: &Ui, area: Rect) {
+        let tools: [(Mode, &str, ImageSource<'static>); 4] = [
+            (
+                Mode::Draw(Tool::Paintbrush),
+                "Pędzel",
+                include_image!("../assets/icons/brush.svg"),
+            ),
+            (
+                Mode::Draw(Tool::Crayon),
+                "Kredka",
+                include_image!("../assets/icons/crayon.svg"),
+            ),
+            (
+                Mode::Draw(Tool::Eraser),
+                "Gumka",
+                include_image!("../assets/icons/eraser.svg"),
+            ),
+            (
+                Mode::Fill,
+                "Wypełnij",
+                include_image!("../assets/icons/fill.svg"),
+            ),
+        ];
+        let center = area.left() + 50.0;
+        let mut top = area.top() + 56.0;
+        for (mode, name, icon) in tools {
+            let rect = Rect::from_min_size(pos2(center - 39.0, top), vec2(78.0, 68.0));
+            if widgets::tool_button(ui, rect, icon, name, self.mode == mode) {
+                self.mode = mode;
+            }
+            top += 74.0;
+        }
+
+        let diameter = self.brush_size() * self.view.scale;
+        widgets::dot(
+            ui,
+            pos2(center, top + 42.0),
+            diameter,
+            widgets::color(self.rgb()),
+        );
+        let slider = Rect::from_min_max(
+            pos2(center - 24.0, top + 78.0),
+            pos2(
+                center + 24.0,
+                (area.bottom() - 72.0).min(top + 78.0 + 240.0),
+            ),
+        );
+        widgets::slider(ui, slider, &mut self.size);
+    }
+
+    fn colors(&mut self, ui: &Ui, area: Rect) {
+        const STEP: f32 = 45.0;
+        let first = area.center().x - OWN as f32 * STEP / 2.0;
+        for i in 0..=OWN {
+            let (name, rgb) = COLORS
+                .get(i)
+                .copied()
+                .unwrap_or(("własny kolor", self.own_color.rgb()));
+            let center = pos2(first + i as f32 * STEP, area.bottom() - 36.0);
+            let fill = widgets::color(rgb);
+            if widgets::swatch(ui, center, name, fill, self.color == i, i == OWN) {
+                self.color = i;
+                // Właściwe miejsce wyliczy color_picker w tej samej klatce.
+                self.picker = (i == OWN).then_some(Rect::NOTHING);
+                if self.mode == Mode::Draw(Tool::Eraser) {
+                    self.mode = Mode::Draw(Tool::Paintbrush);
+                }
+            }
+        }
+        if self.picker.is_some() {
+            let corner = area.max - vec2(20.0, 76.0);
+            let (rect, done) = widgets::color_picker(ui, corner, &mut self.own_color);
+            self.picker = (!done).then_some(rect);
+        }
+    }
+
+    fn paper(&mut self, ui: &Ui) {
+        let texture = self
+            .texture
+            .get_or_insert_with(|| PaperTexture::new(ui.ctx()));
+        texture.update(&mut self.drawing);
+        let rect = self.view.rect();
+        texture.paint(ui.painter(), rect);
+        ui.painter().rect_stroke(
+            rect,
+            0.0,
+            Stroke::new(1.0, widgets::LINE),
+            StrokeKind::Outside,
+        );
+    }
+
+    /// Kółko w rozmiarze pędzla zamiast kursora systemowego.
+    fn cursor(&self, ui: &Ui) {
+        let Some(pos) = ui.input(|i| i.pointer.latest_pos()) else {
+            return;
+        };
+        let covered = self.picker.is_some_and(|r| r.contains(pos));
+        if covered || !self.view.rect().contains(pos) {
+            return;
+        }
+        ui.ctx().set_cursor_icon(CursorIcon::None);
+        let diameter = match self.mode {
+            Mode::Draw(_) => (self.brush_size() * self.view.scale).max(6.0),
+            Mode::Fill => 14.0,
+        };
+        let painter = ui.painter().with_clip_rect(self.view.rect());
+        painter.circle_stroke(pos, diameter / 2.0, Stroke::new(1.0, Color32::WHITE));
+        painter.circle_stroke(pos, diameter / 2.0 + 1.0, Stroke::new(1.0, widgets::INK));
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        // Pióro podaje punkty okna, a egui dzieli je przez swoją skalę.
+        let zoom = ctx.zoom_factor();
+        for event in self.pen.take(&ctx) {
+            let pos: Pos2 = event.pos / zoom;
+            self.handle_pen(PenEvent { pos, ..event });
+        }
+
+        let area = ctx.content_rect();
+        ui.painter().rect_filled(area, 0.0, widgets::BACKGROUND);
+        self.view = View::fit(Rect::from_min_max(
+            area.min + vec2(100.0, 56.0),
+            area.max - vec2(20.0, 72.0),
+        ));
+        self.top_bar(ui, area);
+        self.tools(ui, area);
+        self.colors(ui, area);
+        self.paper(ui);
+        self.cursor(ui);
+
+        // Cały interfejs rośnie razem z oknem.
+        let window = area.size() * zoom;
+        let wanted = (window / DESIGN).min_elem().clamp(0.25, 5.0);
+        if (wanted - zoom).abs() > 0.001 {
+            ctx.set_zoom_factor(wanted);
+        }
+    }
+}
+
+/// Krój systemowy Maca, taki jak w zaakceptowanej makiecie. Bez niego zostaje krój wbudowany w egui.
+fn install_font(ctx: &egui::Context) {
+    let Ok(bytes) = std::fs::read("/System/Library/Fonts/SFNS.ttf") else {
+        return;
+    };
+    let mut fonts = egui::FontDefinitions::default();
+    let name = "systemowy".to_owned();
+    fonts
+        .font_data
+        .insert(name.clone(), egui::FontData::from_owned(bytes).into());
+    fonts
+        .families
+        .entry(egui::FontFamily::Proportional)
+        .or_default()
+        .insert(0, name);
+    ctx.set_fonts(fonts);
+}
+
+fn main() -> eframe::Result {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size(DESIGN)
+            .with_min_inner_size(DESIGN / 2.0),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "Bazgroły",
+        options,
+        Box::new(|cc| Ok(Box::new(App::new(cc)))),
+    )
+}

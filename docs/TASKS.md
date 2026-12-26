@@ -60,8 +60,11 @@ Bez egui, z testami jednostkowymi. Działa też na Linuksie.
 
 ## 6. Aplikacja
 
-- [ ] Rysowanie na kartce piórem i myszą, przesyłanie do GPU tylko zmienionych fragmentów
-- [ ] Interfejs według zaakceptowanej makiety
+Okno do samego rysowania powstało przed zadaniami 4 i 5.
+
+- [x] Rysowanie na kartce piórem i myszą, przesyłanie do GPU tylko zmienionych fragmentów
+- [x] Interfejs rysowania według zaakceptowanej makiety: narzędzia, grubość, kolory, cofnij i ponów
+- [ ] Przyciski Zdjęcie, Nowa kartka, Galeria i Wyjście
 - [ ] Autozapis, galeria, nowa kartka
 - [ ] **[Mac]** Pełny ekran na tablecie jako drugim monitorze
 - [ ] **[Mac]** Okno wyboru pliku poprawnie działa nad pełnym ekranem

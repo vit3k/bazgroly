@@ -5,12 +5,15 @@ edition = "2024"
 publish = false
 
 [dependencies]
-
-[dev-dependencies]
 eframe = "0.38"
+egui_extras = { version = "0.38", features = ["svg"] }
 
-[target.'cfg(target_os = "macos")'.dev-dependencies]
+[target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", features = ["block2", "NSEvent", "NSResponder", "NSView", "NSWindow", "NSApplication"] }
 objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
+
+# Bez optymalizacji rysowanie i wypełnianie są zauważalnie wolne.
+[profile.dev]
+opt-level = 2

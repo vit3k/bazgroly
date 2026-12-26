@@ -97,7 +97,8 @@ impl Stroke {
     }
 
     pub fn extend(&mut self, sample: Sample) -> Path {
-        let elapsed = (sample.time - self.time).max(0.0);
+        // Próbki z tym samym czasem też muszą zmieniać nacisk.
+        let elapsed = (sample.time - self.time).max(0.001);
         let weight = 1.0 - (-elapsed / PRESSURE_SMOOTHING).exp();
         self.pressure += (sample.pressure.clamp(0.0, 1.0) - self.pressure) * weight as f32;
         self.time = sample.time;

@@ -441,3 +441,18 @@ fn wypelnianie_waskiego_miejsca_dziala() {
     assert_eq!(seen(&d, 10, 76), opaque(BLUE));
     assert_eq!(seen(&d, 100, 20), WHITE);
 }
+
+#[test]
+fn nacisk_dziala_takze_przy_stojacym_zegarze() {
+    let mut d = Drawing::new(W, H);
+    let sample = |i: usize| Sample {
+        x: 20.0 + i as f32,
+        y: 75.0,
+        pressure: i as f32 / 160.0,
+        time: 0.0,
+    };
+    d.begin_stroke(brush(Tool::Paintbrush, RED, 40.0), sample(0));
+    (1..=160).for_each(|i| d.extend_stroke(sample(i)));
+    d.end_stroke();
+    assert!(thickness(&d, 170) > 2 * thickness(&d, 25));
+}
