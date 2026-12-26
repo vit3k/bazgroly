@@ -50,11 +50,12 @@ Bez egui, z testami jednostkowymi. Działa też na Linuksie.
 
 ## 5. Zdjęcia
 
-- [ ] Okno wyboru pliku (crate `rfd`)
-- [ ] JPEG i PNG z orientacją EXIF
-- [ ] Dopasowanie do kartki bez przycinania
+- [x] Okno wyboru pliku (crate `rfd`)
+- [x] JPEG i PNG z orientacją EXIF
+- [x] Dopasowanie do kartki bez przycinania
+- [x] **[Mac]** Wklejanie ze schowka
 - [ ] Dobrać tolerancję wypełniania na prawdziwych zdjęciach
-- [ ] **[Mac]** HEIC przez ImageIO
+- [x] **[Mac]** HEIC przez ImageIO
 
 **Gotowe, gdy:** pionowe zdjęcie z iPhone'a wczytuje się w całości i nieobrócone.
 
@@ -66,7 +67,8 @@ Okno do samego rysowania powstało przed zadaniami 4 i 5.
 - [x] Interfejs rysowania według zaakceptowanej makiety: narzędzia, grubość, kolory, cofnij i ponów
 - [x] Autozapis i nowa kartka
 - [x] Galeria
-- [ ] Przyciski Zdjęcie i Wyjście
+- [x] Przycisk Zdjęcie
+- [ ] Przycisk Wyjście
 - [ ] **[Mac]** Pełny ekran na tablecie jako drugim monitorze
 - [ ] **[Mac]** Okno wyboru pliku poprawnie działa nad pełnym ekranem
 
@@ -84,3 +86,4 @@ Po v1.
 - [ ] Nacisk z `Event::Touch { force }`, bez podwójnych kresek z emulowanej myszy
 - [ ] Test na prawdziwym tablecie
 - [ ] HEIC
+- [ ] Wklejanie ze schowka

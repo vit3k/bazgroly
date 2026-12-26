@@ -1,19 +1,24 @@
 mod autosave;
+mod clipboard;
 mod gallery;
 mod paper;
 mod pen;
+mod picker;
 mod widgets;
+
+use std::sync::Arc;
 
 use bazgroly::{Brush, DEFAULT_TOLERANCE, Drawing, HEIGHT, Rgb, Sample, Store, Tool, WIDTH};
 use eframe::egui::{
-    self, Color32, CursorIcon, ImageSource, Key, KeyboardShortcut, Modifiers, Pos2, Rect, Stroke,
-    StrokeKind, Ui, include_image, pos2, vec2,
+    self, Color32, CursorIcon, Event, ImageSource, Key, KeyboardShortcut, Modifiers, Pos2, Rect,
+    Stroke, StrokeKind, Ui, include_image, pos2, vec2,
 };
 
 use autosave::Autosave;
 use gallery::{Action, Gallery};
 use paper::{PaperTexture, View};
 use pen::{PenEvent, PenInput, Phase};
+use picker::{Picker, Progress};
 use widgets::{Hsv, Side};
 
 /// Rozmiar okna, dla którego podano wymiary w makiecie.
@@ -62,6 +67,10 @@ struct App {
     autosave: Autosave,
     /// Otwarta galeria zasłania kartkę.
     gallery: Option<Gallery>,
+    /// Trwające wybieranie albo wczytywanie zdjęcia.
+    photo: Option<Picker>,
+    /// Dlaczego zdjęcia nie ma na kartce.
+    photo_error: Option<&'static str>,
     /// Powstaje w pierwszej klatce, bo wcześniej egui nie zna limitu rozmiaru tekstury.
     texture: Option<PaperTexture>,
     pen: PenInput,
@@ -93,6 +102,8 @@ impl App {
             drawing,
             autosave,
             gallery: None,
+            photo: None,
+            photo_error: None,
             texture: None,
             pen: PenInput::new(ctx),
             view: View::fit(Rect::ZERO),
@@ -135,6 +146,7 @@ impl App {
                     return;
                 }
                 self.picker = None;
+                self.photo_error = None;
                 let color = self.rgb();
                 match self.mode {
                     Mode::Draw(tool) => {
@@ -156,6 +168,7 @@ impl App {
 
     /// Zwraca `false`, gdy rysunek musiał zostać, bo nie dało się go zapisać.
     fn new_page(&mut self) -> bool {
+        self.forget_photo();
         self.drawing.end_stroke();
         let page = self.autosave.new_page(&self.drawing);
         let changed = page.is_some();
@@ -166,10 +179,58 @@ impl App {
     }
 
     fn open_gallery(&mut self, ui: &Ui) {
+        self.forget_photo();
         self.picker = None;
         self.drawing.end_stroke();
         self.autosave.settle(&self.drawing);
         self.gallery = Some(Gallery::open(self.autosave.store(), ui.ctx()));
+    }
+
+    /// Zdjęcie wybrane dla tej kartki nie może trafić na inną.
+    fn forget_photo(&mut self) {
+        self.photo = None;
+        self.photo_error = None;
+    }
+
+    /// Wkleja zdjęcie po Cmd+V albo Ctrl+V.
+    fn paste(&mut self, ui: &Ui) {
+        // egui zamienia Cmd+V na własne zdarzenie, a Ctrl+V na Macu zostawia jako klawisz.
+        let pressed = ui.input_mut(|i| {
+            let event = |e: &Event| matches!(e, Event::Paste(_) | Event::PasteImage(_));
+            i.events.iter().any(event)
+                || i.consume_shortcut(&KeyboardShortcut::new(Modifiers::CTRL, Key::V))
+        });
+        if !pressed || self.photo.is_some() {
+            return;
+        }
+        self.picker = None;
+        self.photo_error = None;
+        match clipboard::photo() {
+            Some(source) => self.photo = Some(Picker::paste(source, ui.ctx())),
+            None => self.photo_error = Some("W schowku nie ma zdjęcia"),
+        }
+    }
+
+    /// Kładzie wczytane zdjęcie na kartce. Zwraca, czy okno wyboru jest otwarte.
+    fn receive_photo(&mut self) -> bool {
+        // Nie przerywamy kreski w połowie.
+        if self.drawing.is_drawing() {
+            return false;
+        }
+        match self.photo.as_mut().map(Picker::progress) {
+            None | Some(Progress::Loading) => return false,
+            Some(Progress::Choosing) => return true,
+            Some(Progress::Cancelled) => {}
+            Some(Progress::Loaded(Ok(photo))) => {
+                self.drawing.set_background(Some(Arc::new(photo)));
+            }
+            Some(Progress::Loaded(Err(error))) => {
+                eprintln!("Nie udało się wczytać zdjęcia: {error}");
+                self.photo_error = Some("Nie udało się wczytać zdjęcia");
+            }
+        }
+        self.photo = None;
+        false
     }
 
     fn show_gallery(&mut self, ui: &mut Ui, area: Rect) {
@@ -213,7 +274,7 @@ impl App {
         }
     }
 
-    fn top_bar(&mut self, ui: &Ui, area: Rect) {
+    fn top_bar(&mut self, ui: &Ui, frame: &eframe::Frame, area: Rect) {
         let right = pos2(area.right() - 12.0, area.top() + 28.0);
         let (redo_rect, redo) = widgets::bar_button(
             ui,
@@ -242,7 +303,7 @@ impl App {
         if gallery {
             self.open_gallery(ui);
         }
-        let (_, new_page) = widgets::bar_button(
+        let (new_page_rect, new_page) = widgets::bar_button(
             ui,
             pos2(gallery_rect.right() + 4.0, right.y),
             Side::Left,
@@ -253,9 +314,26 @@ impl App {
         if new_page {
             self.new_page();
         }
+        let (_, photo) = widgets::bar_button(
+            ui,
+            pos2(new_page_rect.right() + 4.0, right.y),
+            Side::Left,
+            include_image!("../assets/icons/photo.svg"),
+            "Zdjęcie",
+            self.photo.is_none(),
+        );
+        if photo {
+            self.picker = None;
+            self.photo_error = None;
+            self.photo = Some(Picker::open(frame, ui.ctx()));
+        }
+        let center = pos2(area.center().x + 80.0, right.y);
         if self.autosave.failed() {
-            let center = pos2(area.center().x, right.y);
             widgets::notice(ui, center, SAVE_FAILED);
+        } else if let Some(text) = self.photo_error {
+            widgets::notice(ui, center, text);
+        } else if self.photo.as_ref().is_some_and(Picker::is_loading) {
+            widgets::text_at(ui, center, "Wczytuję zdjęcie…", 15.0, widgets::SOFT);
         }
         // Na Macu działa i Cmd, i Ctrl. Skrót z Shiftem pierwszy, bo krótszy też by do niego pasował.
         let pressed = |shift| {
@@ -383,12 +461,13 @@ impl App {
     }
 
     /// Ekran rysowania.
-    fn page(&mut self, ui: &Ui, area: Rect) {
+    fn page(&mut self, ui: &Ui, frame: &eframe::Frame, area: Rect) {
         self.view = View::fit(Rect::from_min_max(
             area.min + vec2(100.0, 56.0),
             area.max - vec2(20.0, 72.0),
         ));
-        self.top_bar(ui, area);
+        self.paste(ui);
+        self.top_bar(ui, frame, area);
         self.tools(ui, area);
         self.colors(ui, area);
         self.paper(ui);
@@ -397,13 +476,15 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         // Pióro podaje punkty okna, a egui dzieli je przez swoją skalę.
         let zoom = ctx.zoom_factor();
         let gallery = self.gallery.is_some();
+        // Kliknięcia w oknie wyboru pliku też tu przychodzą.
+        let choosing = self.receive_photo();
         for event in self.pen.take(&ctx) {
-            if gallery {
+            if gallery || choosing {
                 continue;
             }
             let pos: Pos2 = event.pos / zoom;
@@ -415,7 +496,7 @@ impl eframe::App for App {
         if gallery {
             self.show_gallery(ui, area);
         } else {
-            self.page(ui, area);
+            self.page(ui, frame, area);
         }
         self.autosave.update(&self.drawing, &ctx);
 

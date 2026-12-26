@@ -49,8 +49,9 @@ Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają k
 ## Zdjęcie jako tło
 
 - Przycisk otwiera systemowe okno wyboru pliku.
+- Cmd+V albo Ctrl+V wkleja ze schowka obraz albo skopiowany plik ze zdjęciem. Gdy go tam nie ma, widać komunikat. Na razie tylko na macOS.
 - Formaty: JPEG, PNG, a na macOS także HEIC przez dekoder systemowy. HEIC na Windows później.
-- Zdjęcie jest widoczne w całości i wyśrodkowane, reszta kartki pozostaje biała.
+- Zdjęcie jest widoczne w całości i wyśrodkowane, reszta kartki pozostaje biała. Małe zdjęcie jest powiększane.
 - Orientacja z EXIF jest uwzględniana.
 - Nowe zdjęcie podmienia tło, farba zostaje *(założenie)*.
 - Oryginalny plik nigdy nie jest zmieniany. Praca trzyma własną kopię tła.

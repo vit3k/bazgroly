@@ -88,6 +88,8 @@ Reszta kartki zostaje biała. Odrzucono przycinanie, bo mogłoby uciąć głowy,
 
 Zdjęcia z iPhone'a to zwykle HEIC, a crate `image` go nie czyta. Na macOS dekoduje ImageIO (`objc2-image-io`).
 
+Na macOS przez ImageIO idą też JPEG i PNG, bo przelicza szeroką paletę zdjęć z iPhone'a na sRGB. Crate `image` tego nie robi, więc na Windows kolory takich zdjęć mogą być trochę bledsze. Oba dekodery przechodzą te same testy orientacji.
+
 ## D12. Autozapis i galeria
 
 Dziecko nie musi pamiętać o zapisie ani wymyślać nazw. Usuwanie jest dozwolone, ale do kosza systemowego, więc rodzic może pracę odzyskać.

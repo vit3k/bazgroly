@@ -2,7 +2,7 @@
 
 Prosta aplikacja do rysowania dla dziecka 7+, inspirowana Tux Paint. Dodaje dwie rzeczy: łatwe wczytanie zdjęcia jako tła i obsługę siły nacisku tabletu graficznego. Rust, najpierw macOS, docelowo też Windows.
 
-**Stan:** test nacisku na macOS zaliczony, wygląd zaakceptowany, działa okno do rysowania z autozapisem i galerią. Zdjęć jeszcze nie ma.
+**Stan:** test nacisku na macOS zaliczony, wygląd zaakceptowany, działa okno do rysowania z autozapisem, galerią i zdjęciem jako tłem.
 
 ## Dokumenty
 

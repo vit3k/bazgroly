@@ -9,7 +9,9 @@ chrono = { version = "0.4", features = ["serde"] }
 dirs = "7"
 eframe = "0.38"
 egui_extras = { version = "0.38", features = ["svg"] }
-image = { version = "0.25", default-features = false, features = ["png"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+pollster = "0.4"
+rfd = "0.18"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 trash = "5"
@@ -17,12 +19,15 @@ trash = "5"
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", features = ["block2", "NSEvent", "NSResponder", "NSView", "NSWindow", "NSApplication"] }
-objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
+objc2-app-kit = { version = "0.3", features = ["block2", "NSEvent", "NSPasteboard", "NSResponder", "NSView", "NSWindow", "NSApplication"] }
+objc2-core-foundation = "0.3"
+objc2-core-graphics = "0.3"
+objc2-foundation = { version = "0.3", features = ["NSData", "NSGeometry", "NSString", "NSURL"] }
+objc2-image-io = "0.3"
 
-# Bez optymalizacji rysowanie i wypełnianie są zauważalnie wolne.
 [dev-dependencies]
 tempfile = "3"
 
+# Bez optymalizacji rysowanie i wypełnianie są zauważalnie wolne.
 [profile.dev]
 opt-level = 2
