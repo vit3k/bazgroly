@@ -26,16 +26,25 @@ Stan na 2026-12-26. Wersje bibliotek sprawdzono tego dnia.
 
 **Wybór:** `NSEvent::addLocalMonitorForEventsMatchingMask_handler` z `objc2-app-kit`, tej samej biblioteki, której używa eframe. Szacunkowo 50-100 linii.
 
-**Na co uważać (nic z tego nie było jeszcze uruchomione):**
+**Na co uważać:**
 - Maskę ograniczyć do zdarzeń lewego przycisku i ruchu myszy. `subtype` nie jest poprawny dla każdego typu zdarzenia.
-- `subtype == TabletPoint` oznacza pióro. W przeciwnym razie to mysz i stały nacisk.
+- `subtype == TabletPoint` oznacza pióro. W przeciwnym razie to mysz albo gładzik (`Touch`) i stały nacisk. Sam nacisk nie wystarcza do rozpoznania pióra, bo gładzik też go podaje.
 - Zbierać **kolejkę próbek** (czas, pozycja, nacisk), a nie tylko ostatni nacisk. egui obsługuje wiele ruchów w jednej klatce, więc pojedyncza wartość dałaby schodkową grubość.
 - Pozycja z `locationInWindow` ma początek w lewym dolnym rogu, egui w lewym górnym.
 - Wyłączyć sklejanie ruchów: `NSEvent::setMouseCoalescingEnabled(false)`.
 - Zwrócić zdarzenie z monitora, inaczej nie dotrze do egui.
+- To samo zdarzenie dociera też do egui jako mysz. Kreski na kartce mają powstawać tylko z kolejki monitora, inaczej będą podwójne.
 - Przechować zwrócony obiekt monitora przez cały czas działania aplikacji.
 
-**Ryzyko:** sterownik może nie oznaczać zdarzeń jako tabletowych. Dlatego test nacisku jest pierwszym zadaniem.
+**Wynik testu (2026-12-26, `examples/nacisk.rs`): działa, SDL3 nie jest potrzebne.**
+
+- Sprzęt: tablet BOSTO BT-101C (USB `0ed1:7821`). Sterownik BostoTablet 2.9.0, macOS 26.6.2, MacBook z M1 Pro.
+- Sterownik oznacza zdarzenia pióra jako `TabletPoint`: wszystkie 29 kresek rozpoznane poprawnie.
+- Nacisk od 0,003 do 0,996, 251 różnych wartości, czyli około 256 poziomów.
+- Około 200 próbek na sekundę przy szybkich kreskach. Kółka są gładkie, a kreska trafia pod czubek pióra.
+- W kilku szybkich kreskach nacisk skacze między próbkami nawet o 0,5, więc rdzeń powinien go lekko wygładzać.
+- Stały nacisk bez pióra sprawdzono na gładziku, nie na osobnej myszy.
+- Tablet działał jako kopia ekranu Maca. Praca jako drugi monitor pozostaje do sprawdzenia w zadaniu 6.
 
 ## D3. macOS najpierw, Windows docelowo
 

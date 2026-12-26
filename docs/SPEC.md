@@ -9,7 +9,7 @@ Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają k
 ## Platformy i sprzęt
 
 - v1: macOS. Docelowo: Windows. Linux nie jest celem, ale rdzeń ma się na nim budować i testować.
-- Tablet z ekranem marki Huion, XP-Pen lub podobnej. Dokładny model do uzupełnienia w zadaniu 1.
+- Tablet z ekranem BOSTO BT-101C.
 - Mysz działa w pełni, ze stałą siłą nacisku.
 - Dotyk palcem i odrzucanie dłoni: poza v1 *(założenie)*.
 

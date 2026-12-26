@@ -2,7 +2,7 @@
 
 Prosta aplikacja do rysowania dla dziecka 7+, inspirowana Tux Paint. Dodaje dwie rzeczy: łatwe wczytanie zdjęcia jako tła i obsługę siły nacisku tabletu graficznego. Rust, najpierw macOS, docelowo też Windows.
 
-**Stan:** ustalona specyfikacja, kodu jeszcze nie ma.
+**Stan:** test nacisku na macOS zaliczony, właściwej aplikacji jeszcze nie ma.
 
 ## Dokumenty
 
@@ -16,6 +16,6 @@ Prosta aplikacja do rysowania dla dziecka 7+, inspirowana Tux Paint. Dodaje dwie
 2. Zainstaluj Rust: <https://rustup.rs>
 3. Zainstaluj sterownik tabletu i nadaj mu uprawnienia w Ustawieniach systemowych, w sekcji Prywatność i ochrona: Dostępność, a w razie potrzeby także Monitorowanie wejścia. Potem uruchom Maca ponownie.
 4. Sprawdź nacisk w oknie testowym sterownika.
-5. Zacznij od [zadania 1](docs/TASKS.md#1-test-nacisku-na-macu). Od jego wyniku zależy reszta.
+5. Sprawdź nacisk w programie testowym: `cargo run --example nacisk`. Dalsze prace opisują [zadania](docs/TASKS.md).
 
-Praca z Claude Code: uruchom `claude` w katalogu repo i napisz „Przeczytaj docs/ i zrób zadanie 1".
+Praca z Claude Code: uruchom `claude` w katalogu repo i napisz „Przeczytaj docs/ i zrób następne zadanie".

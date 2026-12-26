@@ -6,10 +6,10 @@ Kolejność ma znaczenie: zadanie 1 może zmienić wybór technologii. **[Mac]**
 
 **[Mac]** Mały program w `examples/nacisk.rs`, nie właściwa aplikacja.
 
-- [ ] Projekt Cargo z `eframe`
-- [ ] Monitor `NSEvent` według [D2](DECISIONS.md#d2-nacisk-na-macos-przez-lokalny-monitor-nsevent)
-- [ ] Na ekranie: kreska o grubości zależnej od nacisku, liczba nacisku, lista ostatnich zdarzeń (typ, podtyp, nacisk, pozycja)
-- [ ] Zapisać w `docs/DECISIONS.md` model tabletu, wersje macOS i sterownika oraz wynik
+- [x] Projekt Cargo z `eframe`
+- [x] Monitor `NSEvent` według [D2](DECISIONS.md#d2-nacisk-na-macos-przez-lokalny-monitor-nsevent)
+- [x] Na ekranie: kreska o grubości zależnej od nacisku, liczba nacisku, lista ostatnich zdarzeń (typ, podtyp, nacisk, pozycja)
+- [x] Zapisać w `docs/DECISIONS.md` model tabletu, wersje macOS i sterownika oraz wynik
 
 **Gotowe, gdy:** nacisk zmienia się płynnie między 0 a 1, szybkie kółko nie jest kanciaste, kreska trafia pod czubek pióra, a mysz rysuje stałą grubością.
 
@@ -30,7 +30,7 @@ Kolejność ma znaczenie: zadanie 1 może zmienić wybór technologii. **[Mac]**
 Bez egui, z testami jednostkowymi. Działa też na Linuksie.
 
 - [ ] Kartka z warstwami tła i farby oraz ich składanie
-- [ ] Kreska z próbek (pozycja, nacisk), z wygładzaniem i krzywą nacisku
+- [ ] Kreska z próbek (pozycja, nacisk), z wygładzaniem pozycji i nacisku oraz krzywą nacisku
 - [ ] Pędzel, kredka, gumka
 - [ ] Wypełnianie z tolerancją
 - [ ] Cofnij i ponów na zmienionych fragmentach

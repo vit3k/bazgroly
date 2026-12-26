@@ -1,0 +1,16 @@
+[package]
+name = "bazgroly"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+
+[dev-dependencies]
+eframe = "0.38"
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["block2", "NSEvent", "NSResponder", "NSView", "NSWindow", "NSApplication"] }
+objc2-foundation = { version = "0.3", features = ["NSGeometry"] }
