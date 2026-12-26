@@ -38,7 +38,7 @@ gh api --paginate 'repos/{owner}/{repo}/issues/<pr>/comments' --jq '.[]
 
 ## Claim
 
-All agents share the owner's account, so an assignee alone cannot tell two runs apart. A **claim** is a trusted comment on the ticket (new work) or on the pull request (rework) whose body is
+All agents share the owner's account, so an assignee alone cannot tell two runs apart. A **claim** is a trusted comment on the ticket, for rework too: there on the ticket the pull request closes. Its body is
 
 ```
 <!-- next-ticket claim -->
@@ -47,6 +47,13 @@ Agent pracuje nad tym od <time, UTC>.
 
 - **Active** for 6 hours after it was posted. An older one belongs to a run that died and may be taken over.
 - **Contested**: after posting, list the claims again. The oldest active one wins; a run that lost deletes its own claim and chooses other work.
-- **Released** by deleting the comment, at the end of every run, whatever its outcome.
+- **Released** by deleting the comment, at the end of every run, whatever its outcome. With no tool to delete it, edit its first line to `<!-- next-ticket released -->`.
 
-A ticket with an assignee and no claim comment was taken by a person, or its pull request was closed unmerged: leave it alone until the owner removes the assignee.
+```bash
+gh api --paginate 'repos/{owner}/{repo}/issues/<ticket>/comments' --jq '.[]
+  | select(.author_association | IN("OWNER","MEMBER","COLLABORATOR"))
+  | select(.body | startswith("<!-- next-ticket claim -->"))
+  | {id, at: .created_at}'
+```
+
+A ticket is **reserved for the owner** when it has an assignee and no claim comment, or an assignee and a factory pull request that was closed unmerged. It returns to the queue when the owner removes the assignee.

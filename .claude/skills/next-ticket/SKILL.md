@@ -11,10 +11,10 @@ One run delivers one thing: a pull request with green CI, or a ticket handed bac
 
 Take the first that applies:
 
-1. **A number was given.** A ticket is new work, a pull request is rework. If it has an active claim, or an open pull request already closes the ticket, end the run and say so.
-2. **Rework.** The oldest open `agent` pull request without `ready-for-human` and without an active claim, where at least one holds: the verdict for the current head is `changes`, CI is red, it conflicts with `main`, or it is a draft (the owner has let a stopped one go on).
+1. **A number was given.** A ticket is new work, an `agent` pull request is rework. End the run and say why when the ticket has an active claim or an open pull request from this repo, or when the pull request comes from a fork, whose code must not run here.
+2. **Rework.** The oldest open `agent` pull request without `ready-for-human`, from this repo rather than a fork, whose ticket has no active claim, where at least one holds: the verdict for the current head is `changes`, CI is red, it conflicts with `main`, or it is a draft (the owner has let a stopped one go on).
 3. **Two or more open `agent` pull requests without `ready-for-human`.** End the run and say so: the owner's reading time is the bottleneck.
-4. **New work.** The oldest ticket from the first list that is absent from the second, has no open blockers and no active claim:
+4. **New work.** The oldest ticket from the first list that is absent from the second, is not reserved for the owner, and has no open blockers and no active claim:
 
    ```bash
    gh issue list --search 'is:open label:ready-for-agent sort:created-asc' --json number,title,labels,assignees
@@ -26,9 +26,9 @@ Take the first that applies:
 
    Outside macOS (`uname` is not `Darwin`) also skip tickets labelled `mac`.
 
-Claim it before any other work, and assign a new ticket to `@me`.
+Claim the ticket before any other work, and assign new work to `@me`.
 
-**Done when** exactly one ticket or pull request carries your uncontested claim, or the run has ended with the reason stated.
+**Done when** exactly one ticket carries your uncontested claim, or the run has ended with the reason stated.
 
 For rework, check out the branch, merge `main` in when it conflicts, and take as requirements the blocking findings of the verdict and the owner's later comments. Then continue from step 4.
 
