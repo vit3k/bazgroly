@@ -1,0 +1,86 @@
+# Specyfikacja v1
+
+Punkty oznaczone *(założenie)* zaproponował Claude i nie były osobno omawiane. Można je zmienić bez podważania reszty.
+
+## Cel
+
+Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają krótkie podpisy po polsku. Obsługa ma być jasna bez instrukcji.
+
+## Platformy i sprzęt
+
+- v1: macOS. Docelowo: Windows. Linux nie jest celem, ale rdzeń ma się na nim budować i testować.
+- Tablet z ekranem marki Huion, XP-Pen lub podobnej. Dokładny model do uzupełnienia w zadaniu 1.
+- Mysz działa w pełni, ze stałą siłą nacisku.
+- Dotyk palcem i odrzucanie dłoni: poza v1 *(założenie)*.
+
+## Kartka
+
+- Stały rozmiar 2560x1600 px, skalowana do okna z zachowaniem proporcji.
+- Dwie stałe warstwy: **tło** (biel albo zdjęcie) i **farba**. Interfejs nie używa słowa „warstwa".
+- Bez zoomu w v1. Przeliczanie współrzędnych ekran-kartka jest w jednym miejscu i od razu przyjmuje skalę oraz przesunięcie, żeby zoom dało się tanio dodać.
+
+## Narzędzia
+
+| Narzędzie | Działanie | Nacisk zmienia |
+|---|---|---|
+| Pędzel | gładka, kryjąca kreska | grubość |
+| Kredka | kreska z fakturą papieru | krycie |
+| Gumka | ściera tylko farbę, nigdy zdjęcie | grubość *(założenie)* |
+| Wypełnianie | zalewa obszar wybranym kolorem | nic |
+
+- Krzywa nacisku jest miękka: lekki dotyk ma zostawiać widoczną kreskę.
+- Suwak płynnej grubości z podglądem.
+- 24 kolory w palecie oraz próbnik własnego koloru.
+
+### Wypełnianie
+
+- Granice wyznacza obraz widoczny dla dziecka, czyli tło razem z farbą.
+- Tolerancja koloru ogranicza poszarpane krawędzie na zdjęciach. Wartość dobrać na prawdziwych zdjęciach.
+- Wynik trafia na warstwę farby, więc gumka i cofanie działają na nim normalnie.
+
+## Cofanie
+
+- Cofnij i ponów, minimum 20 kroków *(założenie)*.
+- Obejmuje kreski, gumkę, wypełnianie i zmianę tła *(założenie)*.
+- Historia nie jest zapisywana na dysku *(założenie)*.
+
+## Zdjęcie jako tło
+
+- Przycisk otwiera systemowe okno wyboru pliku.
+- Formaty: JPEG, PNG, a na macOS także HEIC przez dekoder systemowy. HEIC na Windows później.
+- Zdjęcie jest widoczne w całości i wyśrodkowane, reszta kartki pozostaje biała.
+- Orientacja z EXIF jest uwzględniana.
+- Nowe zdjęcie podmienia tło, farba zostaje *(założenie)*.
+- Oryginalny plik nigdy nie jest zmieniany. Praca trzyma własną kopię tła.
+- Nieczytelny plik: krótki komunikat, kartka bez zmian.
+
+## Zapis i galeria
+
+- Autozapis bez pytań i nazw: krótko po zakończeniu kreski, przy zmianie pracy i przy wyjściu.
+- Galeria pokazuje miniatury, najnowsze pierwsze. Otwarcie pracy pozwala rysować dalej z zachowaniem podziału na tło i farbę.
+- Nowa kartka o nic nie pyta, bieżąca praca zostaje w galerii *(założenie)*. Pustych kartek nie zapisujemy *(założenie)*.
+- Dziecko może usunąć pracę przez przytrzymanie przycisku. Praca trafia do kosza systemowego.
+
+Układ plików *(założenie)*:
+
+```text
+~/Pictures/Bazgroly/
+  2026-12-26_153012.png          gotowy obraz dla rodzica
+  .prace/2026-12-26_153012/
+    tlo.png                      tylko gdy jest zdjęcie
+    farba.png                    z przezroczystością
+    praca.json                   wersja formatu, daty
+```
+
+Zapis idzie do pliku tymczasowego, potem zmiana nazwy, żeby awaria nie zniszczyła pracy. Usunięcie przenosi do kosza zarówno PNG, jak i katalog pracy.
+
+## Okno i wygląd
+
+- Pełny ekran. Zwykły przycisk wyjścia: jedno kliknięcie, bez pytania, bo praca jest zapisana.
+- Styl „pudełko kredek": narzędzia i kolory wyglądają jak przedmioty, wybrany wysuwa się z krótką animacją.
+- Wyraźny kursor pokazujący aktualną grubość.
+- Makieta wymaga akceptacji przed kodowaniem interfejsu.
+
+## Poza v1
+
+Stemple, magia, dźwięki, tekst, kształty, druk, zoom, dotyk, obsługa wielu warstw, tłumaczenia, publiczne instalatory.

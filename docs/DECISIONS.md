@@ -1,0 +1,78 @@
+# Decyzje
+
+Stan na 2026-12-26. Wersje bibliotek sprawdzono tego dnia.
+
+## D1. egui/eframe zamiast SDL3
+
+**Wybór:** Rust, `eframe` 0.38 (używa `winit` 0.30) oraz mały własny odczyt nacisku na macOS.
+
+**Dlaczego:** brak własnej zależności od biblioteki C i mniej kodu interfejsu niż przy SDL3.
+
+**Stan nacisku pióra, sprawdzony w źródłach:**
+
+| | macOS | Windows |
+|---|---|---|
+| winit 0.30 | brak nacisku z tabletu | jest, jako `Touch.force` |
+| egui-winit 0.38 | brak | przekazuje dalej jako `Event::Touch { force }` |
+| winit 0.31 beta | nadal brak | jest, jako `TabletTool` |
+| SDL3 | jest | jest |
+
+**Odrzucone:**
+- **SDL3:** nacisk gotowy na obu systemach, ale biblioteka C i całe UI do napisania. Backend macOS ignoruje pióro bez wcześniejszego zdarzenia „proximity". Pozostaje planem awaryjnym.
+- **Slint, iced:** też zwykle korzystają z winit, więc mają ten sam problem na macOS. Źródeł nie sprawdzano.
+- **Tauri:** rysowanie przez silnik przeglądarki i spora część kodu w JavaScript.
+
+## D2. Nacisk na macOS przez lokalny monitor NSEvent
+
+**Wybór:** `NSEvent::addLocalMonitorForEventsMatchingMask_handler` z `objc2-app-kit`, tej samej biblioteki, której używa eframe. Szacunkowo 50-100 linii.
+
+**Na co uważać (nic z tego nie było jeszcze uruchomione):**
+- Maskę ograniczyć do zdarzeń lewego przycisku i ruchu myszy. `subtype` nie jest poprawny dla każdego typu zdarzenia.
+- `subtype == TabletPoint` oznacza pióro. W przeciwnym razie to mysz i stały nacisk.
+- Zbierać **kolejkę próbek** (czas, pozycja, nacisk), a nie tylko ostatni nacisk. egui obsługuje wiele ruchów w jednej klatce, więc pojedyncza wartość dałaby schodkową grubość.
+- Pozycja z `locationInWindow` ma początek w lewym dolnym rogu, egui w lewym górnym.
+- Wyłączyć sklejanie ruchów: `NSEvent::setMouseCoalescingEnabled(false)`.
+- Zwrócić zdarzenie z monitora, inaczej nie dotrze do egui.
+- Przechować zwrócony obiekt monitora przez cały czas działania aplikacji.
+
+**Ryzyko:** sterownik może nie oznaczać zdarzeń jako tabletowych. Dlatego test nacisku jest pierwszym zadaniem.
+
+## D3. macOS najpierw, Windows docelowo
+
+Dostępny jest laptop z macOS i na nim sprawdzamy pióro. Kod wejścia jest za wspólnym interfejsem, żeby Windows dodać bez przepisywania reszty.
+
+## D4. Rdzeń oddzielony od okna
+
+Pędzle, warstwy, wypełnianie, cofanie i zapis nie zależą od egui ani systemu. Można je testować bez ekranu, a wymiana biblioteki okna nie rusza logiki.
+
+## D5. Wiek 7+
+
+Pierwotnie zakładano 3-8 lat. Po zmianie: podpisy przy ikonach, 24 kolory z próbnikiem i suwak grubości zamiast 12 kolorów i 3 grubości, zwykłe wyjście zamiast przytrzymania 3 s. Systemowe okno wyboru pliku jest dla tego wieku do przyjęcia.
+
+## D6. Nacisk zależny od narzędzia
+
+Pędzel zmienia grubość, kredka krycie. Bez ustawień dla dziecka. Odrzucono zmianę obu naraz, bo lekki dotyk dawałby ledwo widoczną kreskę.
+
+## D7. Gumka nie rusza zdjęcia
+
+Zdjęcie i farba to osobne warstwy. Odrzucono wtopienie zdjęcia w kartkę, bo łatwo byłoby je zniszczyć.
+
+## D8. Wypełnianie uwzględnia zdjęcie
+
+Granice wyznaczają farba i zdjęcie, co dobrze działa na kolorowankach z wyraźnym konturem. Znany koszt: na zwykłych zdjęciach krawędzie mogą być poszarpane, stąd tolerancja koloru.
+
+## D9. Stała kartka 2560x1600
+
+Prace wyglądają tak samo na każdym komputerze i nadają się do druku. Odrzucono rozmiar zależny od ekranu. Jedna warstwa RGBA to około 16 MB, więc cofanie powinno zapisywać tylko zmienione fragmenty.
+
+## D10. Zdjęcie w całości
+
+Reszta kartki zostaje biała. Odrzucono przycinanie, bo mogłoby uciąć głowy, oraz kartkę o zmiennych proporcjach.
+
+## D11. HEIC przez system
+
+Zdjęcia z iPhone'a to zwykle HEIC, a crate `image` go nie czyta. Na macOS dekoduje ImageIO (`objc2-image-io`).
+
+## D12. Autozapis i galeria
+
+Dziecko nie musi pamiętać o zapisie ani wymyślać nazw. Usuwanie jest dozwolone, ale do kosza systemowego, więc rodzic może pracę odzyskać.
