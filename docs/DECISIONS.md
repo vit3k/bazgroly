@@ -85,3 +85,7 @@ Zdjęcia z iPhone'a to zwykle HEIC, a crate `image` go nie czyta. Na macOS dekod
 ## D12. Autozapis i galeria
 
 Dziecko nie musi pamiętać o zapisie ani wymyślać nazw. Usuwanie jest dozwolone, ale do kosza systemowego, więc rodzic może pracę odzyskać.
+
+## D13. Wygląd minimalistyczny
+
+Neutralne tło, ikony liniowe z podpisami i kolory jako kółka, żeby najważniejsza była kartka. Odrzucono styl „pudełko kredek", w którym narzędzia i kolory wyglądały jak przedmioty, bo był zbyt dziecinny.

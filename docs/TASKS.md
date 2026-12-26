@@ -21,9 +21,11 @@ Kolejność ma znaczenie: zadanie 1 może zmienić wybór technologii. **[Mac]**
 
 ## 2. Makieta wyglądu
 
-- [ ] Układ „pudełko kredek": narzędzia, 24 kolory, próbnik, suwak, cofnij/ponów, nowa kartka, zdjęcie, galeria, wyjście
-- [ ] Widok galerii z usuwaniem przez przytrzymanie
-- [ ] Akceptacja przed zadaniem 6
+Makieta: [makieta.html](makieta.html), do otwarcia w przeglądarce. To wzór wyglądu, nie kod aplikacji.
+
+- [x] Układ minimalistyczny: narzędzia, 24 kolory, próbnik, suwak, cofnij/ponów, nowa kartka, zdjęcie, galeria, wyjście
+- [x] Widok galerii z usuwaniem przez przytrzymanie
+- [x] Akceptacja przed zadaniem 6 (2026-12-26)
 
 ## 3. Rdzeń rysowania
 

@@ -30,6 +30,7 @@ Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają k
 
 - Krzywa nacisku jest miękka: lekki dotyk ma zostawiać widoczną kreskę.
 - Suwak płynnej grubości z podglądem.
+- Wybranie koloru przy włączonej gumce przełącza na pędzel.
 - 24 kolory w palecie oraz próbnik własnego koloru.
 
 ### Wypełnianie
@@ -56,9 +57,10 @@ Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają k
 
 ## Zapis i galeria
 
+- Po uruchomieniu otwiera się ostatnia praca, a gdy galeria jest pusta, czysta kartka.
 - Autozapis bez pytań i nazw: krótko po zakończeniu kreski, przy zmianie pracy i przy wyjściu.
 - Galeria pokazuje miniatury, najnowsze pierwsze. Otwarcie pracy pozwala rysować dalej z zachowaniem podziału na tło i farbę.
-- Nowa kartka o nic nie pyta, bieżąca praca zostaje w galerii *(założenie)*. Pustych kartek nie zapisujemy *(założenie)*.
+- Nowa kartka o nic nie pyta, bieżąca praca zostaje w galerii *(założenie)*. Pustych kartek nie zapisujemy *(założenie)*. Kartka z samym zdjęciem nie jest pusta.
 - Dziecko może usunąć pracę przez przytrzymanie przycisku. Praca trafia do kosza systemowego.
 
 Układ plików *(założenie)*:
@@ -77,9 +79,9 @@ Zapis idzie do pliku tymczasowego, potem zmiana nazwy, żeby awaria nie zniszczy
 ## Okno i wygląd
 
 - Pełny ekran. Zwykły przycisk wyjścia: jedno kliknięcie, bez pytania, bo praca jest zapisana.
-- Styl „pudełko kredek": narzędzia i kolory wyglądają jak przedmioty, wybrany wysuwa się z krótką animacją.
+- Styl minimalistyczny: neutralne tło, ikony liniowe z podpisami, kolory jako kółka.
 - Wyraźny kursor pokazujący aktualną grubość.
-- Makieta wymaga akceptacji przed kodowaniem interfejsu.
+- [Makieta](makieta.html) została zaakceptowana 2026-12-26 i obowiązuje przy kodowaniu interfejsu.
 
 ## Poza v1
 
