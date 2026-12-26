@@ -11,10 +11,17 @@ use eframe::egui::{
 pub const BACKGROUND: Color32 = Color32::from_rgb(0xeb, 0xeb, 0xe8);
 pub const INK: Color32 = Color32::from_rgb(0x1e, 0x1e, 0x1c);
 pub const LINE: Color32 = Color32::from_rgb(0xd2, 0xd2, 0xcd);
+const RED: Color32 = Color32::from_rgb(0xc9, 0x36, 0x36);
 const TRACK: Color32 = Color32::from_rgb(0xbd, 0xbd, 0xb7);
 const HOVER: Color32 = Color32::from_rgba_premultiplied(0, 0, 0, 13);
 const OUTLINE: Color32 = Color32::from_rgba_premultiplied(0, 0, 0, 36);
 const DISABLED: f32 = 0.3;
+
+#[derive(Clone, Copy, PartialEq)]
+pub enum Side {
+    Left,
+    Right,
+}
 
 /// Odcień 0-360, nasycenie i jasność 0-1.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -99,14 +106,16 @@ pub fn tool_button(
     response.clicked()
 }
 
-/// Przycisk paska górnego dosunięty do `right`. Zwraca swoją lewą krawędź i czy go kliknięto.
+/// Przycisk paska górnego. `side` mówi, którą krawędzią przylega do `edge`.
+/// Zwraca zajęty prostokąt i czy go kliknięto.
 pub fn bar_button(
     ui: &Ui,
-    right: Pos2,
+    edge: Pos2,
+    side: Side,
     source: ImageSource<'static>,
     name: &str,
     enabled: bool,
-) -> (f32, bool) {
+) -> (Rect, bool) {
     let content = if enabled {
         INK
     } else {
@@ -114,7 +123,11 @@ pub fn bar_button(
     };
     let text = label(ui, name, 15.0, content);
     let size = vec2(10.0 + 26.0 + 8.0 + text.size().x + 14.0, 44.0);
-    let rect = Rect::from_min_size(right - vec2(size.x, size.y / 2.0), size);
+    let left = match side {
+        Side::Left => edge.x,
+        Side::Right => edge.x - size.x,
+    };
+    let rect = Rect::from_min_size(pos2(left, edge.y - size.y / 2.0), size);
     let response = click(ui, rect, name, false);
     if enabled && response.hovered() {
         ui.painter().rect_filled(rect, 8.0, HOVER);
@@ -128,7 +141,13 @@ pub fn bar_button(
     );
     let at = rect.left_center() + vec2(44.0, -text.size().y / 2.0);
     ui.painter().galley(at, text, content);
-    (rect.left(), enabled && response.clicked())
+    (rect, enabled && response.clicked())
+}
+
+pub fn notice(ui: &Ui, center: Pos2, text: &str) {
+    let text = label(ui, text, 15.0, RED);
+    let at = center - text.size() / 2.0;
+    ui.painter().galley(at, text, RED);
 }
 
 /// Pionowy suwak, wartość 0-1, najwięcej na górze.

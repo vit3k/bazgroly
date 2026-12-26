@@ -70,7 +70,7 @@ impl Bitmap {
         self.pixels[y * self.width + x]
     }
 
-    pub(crate) fn bounds(&self) -> Rect {
+    pub fn bounds(&self) -> Rect {
         Rect {
             x0: 0,
             y0: 0,

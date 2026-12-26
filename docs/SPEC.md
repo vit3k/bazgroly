@@ -60,6 +60,8 @@ Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają k
 
 - Po uruchomieniu otwiera się ostatnia praca, a gdy galeria jest pusta, czysta kartka.
 - Autozapis bez pytań i nazw: krótko po zakończeniu kreski, przy zmianie pracy i przy wyjściu.
+- Gdy zapis się nie uda, u góry widać komunikat, aplikacja próbuje dalej, a Nowa kartka zostawia rysunek na ekranie.
+- Uszkodzona praca jest pomijana i zostaje na dysku.
 - Galeria pokazuje miniatury, najnowsze pierwsze. Otwarcie pracy pozwala rysować dalej z zachowaniem podziału na tło i farbę.
 - Nowa kartka o nic nie pyta, bieżąca praca zostaje w galerii *(założenie)*. Pustych kartek nie zapisujemy *(założenie)*. Kartka z samym zdjęciem nie jest pusta.
 - Dziecko może usunąć pracę przez przytrzymanie przycisku. Praca trafia do kosza systemowego.

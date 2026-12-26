@@ -1,16 +1,18 @@
+mod autosave;
 mod paper;
 mod pen;
 mod widgets;
 
-use bazgroly::{Brush, DEFAULT_TOLERANCE, Drawing, HEIGHT, Rgb, Sample, Tool, WIDTH};
+use bazgroly::{Brush, DEFAULT_TOLERANCE, Drawing, HEIGHT, Rgb, Sample, Store, Tool, WIDTH};
 use eframe::egui::{
     self, Color32, CursorIcon, ImageSource, Key, KeyboardShortcut, Modifiers, Pos2, Rect, Stroke,
     StrokeKind, Ui, include_image, pos2, vec2,
 };
 
+use autosave::Autosave;
 use paper::{PaperTexture, View};
 use pen::{PenEvent, PenInput, Phase};
-use widgets::Hsv;
+use widgets::{Hsv, Side};
 
 /// Rozmiar okna, dla którego podano wymiary w makiecie.
 const DESIGN: egui::Vec2 = vec2(1280.0, 800.0);
@@ -53,6 +55,7 @@ enum Mode {
 
 struct App {
     drawing: Drawing,
+    autosave: Autosave,
     /// Powstaje w pierwszej klatce, bo wcześniej egui nie zna limitu rozmiaru tekstury.
     texture: Option<PaperTexture>,
     pen: PenInput,
@@ -79,8 +82,10 @@ impl App {
             o.input_options.max_click_duration = f64::INFINITY;
         });
         install_font(ctx);
+        let (autosave, drawing) = Autosave::start(store(), ctx);
         Self {
-            drawing: Drawing::default(),
+            drawing,
+            autosave,
             texture: None,
             pen: PenInput::new(ctx),
             view: View::fit(Rect::ZERO),
@@ -144,20 +149,40 @@ impl App {
 
     fn top_bar(&mut self, ui: &Ui, area: Rect) {
         let right = pos2(area.right() - 12.0, area.top() + 28.0);
-        let (left, redo) = widgets::bar_button(
+        let (redo_rect, redo) = widgets::bar_button(
             ui,
             right,
+            Side::Right,
             include_image!("../assets/icons/redo.svg"),
             "Ponów",
             self.drawing.can_redo(),
         );
         let (_, undo) = widgets::bar_button(
             ui,
-            pos2(left - 4.0, right.y),
+            pos2(redo_rect.left() - 4.0, right.y),
+            Side::Right,
             include_image!("../assets/icons/undo.svg"),
             "Cofnij",
             self.drawing.can_undo(),
         );
+        let (_, new_page) = widgets::bar_button(
+            ui,
+            pos2(area.left() + 12.0, right.y),
+            Side::Left,
+            include_image!("../assets/icons/fresh.svg"),
+            "Nowa kartka",
+            true,
+        );
+        if new_page {
+            self.drawing.end_stroke();
+            if let Some(page) = self.autosave.new_page(&self.drawing) {
+                self.drawing = page;
+            }
+        }
+        if self.autosave.failed() {
+            let center = pos2(area.center().x, right.y);
+            widgets::notice(ui, center, "Nie udało się zapisać rysunku");
+        }
         // Na Macu działa i Cmd, i Ctrl. Skrót z Shiftem pierwszy, bo krótszy też by do niego pasował.
         let pressed = |shift| {
             ui.input_mut(|i| {
@@ -305,6 +330,7 @@ impl eframe::App for App {
         self.colors(ui, area);
         self.paper(ui);
         self.cursor(ui);
+        self.autosave.update(&self.drawing, &ctx);
 
         // Cały interfejs rośnie razem z oknem.
         let window = area.size() * zoom;
@@ -313,6 +339,20 @@ impl eframe::App for App {
             ctx.set_zoom_factor(wanted);
         }
     }
+
+    /// Wywoływane przy zamknięciu okna i przy Cmd+Q.
+    fn on_exit(&mut self) {
+        self.drawing.end_stroke();
+        self.autosave.finish(&self.drawing);
+    }
+}
+
+/// Katalog prac. `BAZGROLY_KATALOG` pozwala testować bez ruszania prawdziwych rysunków.
+fn store() -> Option<Store> {
+    let folder = std::env::var_os("BAZGROLY_KATALOG")
+        .map(std::path::PathBuf::from)
+        .or_else(|| Some(dirs::picture_dir()?.join("Bazgroly")))?;
+    Some(Store::new(folder))
 }
 
 /// Krój systemowy Maca, taki jak w zaakceptowanej makiecie. Bez niego zostaje krój wbudowany w egui.

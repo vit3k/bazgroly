@@ -31,6 +31,7 @@ pub struct Drawing {
     pending: HashMap<(usize, usize), Vec<Rgba>>,
     stroke: Option<Stroke>,
     dirty: Option<Rect>,
+    revision: u64,
 }
 
 impl Default for Drawing {
@@ -61,6 +62,7 @@ impl Drawing {
             redo: Vec::new(),
             pending: HashMap::new(),
             stroke: None,
+            revision: 0,
         })
     }
 
@@ -75,6 +77,15 @@ impl Drawing {
     /// Bez zdjęcia i bez farby. Takich kartek nie zapisujemy.
     pub fn is_blank(&self) -> bool {
         self.background.is_none() && self.paint.pixels().iter().all(|p| p[3] == 0)
+    }
+
+    /// Rośnie po każdej zakończonej zmianie, także po cofnięciu.
+    pub fn revision(&self) -> u64 {
+        self.revision
+    }
+
+    pub fn is_drawing(&self) -> bool {
+        self.stroke.is_some()
     }
 
     /// Obraz widoczny dla dziecka: farba na tle, tło na bieli.
@@ -237,6 +248,7 @@ impl Drawing {
     }
 
     fn push(&mut self, change: Change) {
+        self.revision += 1;
         self.redo.clear();
         self.undo.push_back(change);
         if self.undo.len() > UNDO_STEPS {
@@ -245,6 +257,7 @@ impl Drawing {
     }
 
     fn apply(&mut self, mut change: Change) -> Change {
+        self.revision += 1;
         for (&key, pixels) in &mut change.tiles {
             let rect = tile_rect(key, self.paint.bounds());
             self.paint.swap_rect(rect, pixels);

@@ -41,8 +41,8 @@ Bez egui, z testami jednostkowymi. Działa też na Linuksie.
 
 ## 4. Zapis prac
 
-- [ ] Zapis i odczyt według układu ze [specyfikacji](SPEC.md#zapis-i-galeria)
-- [ ] Bezpieczny zapis przez plik tymczasowy, poza wątkiem interfejsu
+- [x] Zapis i odczyt według układu ze [specyfikacji](SPEC.md#zapis-i-galeria)
+- [x] Bezpieczny zapis przez plik tymczasowy, poza wątkiem interfejsu
 - [ ] Lista prac z miniaturami
 - [ ] Usuwanie do kosza (crate `trash`)
 
@@ -64,8 +64,9 @@ Okno do samego rysowania powstało przed zadaniami 4 i 5.
 
 - [x] Rysowanie na kartce piórem i myszą, przesyłanie do GPU tylko zmienionych fragmentów
 - [x] Interfejs rysowania według zaakceptowanej makiety: narzędzia, grubość, kolory, cofnij i ponów
-- [ ] Przyciski Zdjęcie, Nowa kartka, Galeria i Wyjście
-- [ ] Autozapis, galeria, nowa kartka
+- [x] Autozapis i nowa kartka
+- [ ] Galeria
+- [ ] Przyciski Zdjęcie, Galeria i Wyjście
 - [ ] **[Mac]** Pełny ekran na tablecie jako drugim monitorze
 - [ ] **[Mac]** Okno wyboru pliku poprawnie działa nad pełnym ekranem
 

@@ -2,7 +2,7 @@
 
 Prosta aplikacja do rysowania dla dziecka 7+, inspirowana Tux Paint. Dodaje dwie rzeczy: łatwe wczytanie zdjęcia jako tła i obsługę siły nacisku tabletu graficznego. Rust, najpierw macOS, docelowo też Windows.
 
-**Stan:** test nacisku na macOS zaliczony, wygląd zaakceptowany, działa okno do rysowania. Zapisu, galerii i zdjęć jeszcze nie ma, więc zamknięcie okna kasuje rysunek.
+**Stan:** test nacisku na macOS zaliczony, wygląd zaakceptowany, działa okno do rysowania z autozapisem. Galerii i zdjęć jeszcze nie ma.
 
 ## Dokumenty
 
@@ -18,6 +18,6 @@ Prosta aplikacja do rysowania dla dziecka 7+, inspirowana Tux Paint. Dodaje dwie
 3. Zainstaluj sterownik tabletu i nadaj mu uprawnienia w Ustawieniach systemowych, w sekcji Prywatność i ochrona: Dostępność, a w razie potrzeby także Monitorowanie wejścia. Potem uruchom Maca ponownie.
 4. Sprawdź nacisk w oknie testowym sterownika.
 5. Sprawdź nacisk w programie testowym: `cargo run --example nacisk`. Dalsze prace opisują [zadania](docs/TASKS.md).
-6. Uruchom aplikację: `cargo run --release`
+6. Uruchom aplikację: `cargo run --release`. Rysunki zapisują się w `~/Pictures/Bazgroly`, inny katalog do testów ustawia zmienna `BAZGROLY_KATALOG`.
 
 Praca z Claude Code: uruchom `claude` w katalogu repo i napisz „Przeczytaj docs/ i zrób następne zadanie".
