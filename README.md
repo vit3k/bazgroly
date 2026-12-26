@@ -8,6 +8,7 @@ Prosta aplikacja do rysowania dla dziecka 7+, inspirowana Tux Paint. Dodaje dwie
 
 - [Specyfikacja](docs/SPEC.md): co ma robić v1
 - [Decyzje](docs/DECISIONS.md): co wybrano, dlaczego i co odrzucono
+- [Budowa](docs/BUDOWA.md): jak działa kod i gdzie czego szukać
 - [Zadania](docs/TASKS.md): kolejność prac i kryteria ukończenia
 - [Makieta](docs/makieta.html): zaakceptowany wygląd, otwórz plik w przeglądarce
 
