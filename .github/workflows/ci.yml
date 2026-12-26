@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  # Bez pomijania dokumentów: main wymaga wyniku CI, więc taki PR czekałby bez końca.
+  pull_request:
+  # Na main także po to, żeby PR-y miały skąd wziąć pamięć podręczną.
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nowszy commit w tym samym PR przerywa poprzedni przebieg.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # Nazwy zadania wymaga reguła chroniąca main. Po zmianie nazwy trzeba poprawić też regułę.
+  macos:
+    name: Testy, clippy i fmt (macOS)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rust
+        # Wersję i dodatki podaje rust-toolchain.toml.
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: fmt
+        run: cargo fmt --check
+      - name: clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Testy
+        run: cargo test --locked

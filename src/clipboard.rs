@@ -41,29 +41,48 @@ mod macos {
 
     #[cfg(test)]
     mod tests {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+
+        use objc2::msg_send;
         use objc2::rc::Retained;
         use objc2_app_kit::NSPasteboardTypeString;
         use objc2_foundation::NSData;
 
         use super::*;
 
-        /// Osobny schowek, żeby test nie ruszał systemowego.
-        fn pasteboard(items: &[(&str, &[u8])]) -> Retained<NSPasteboard> {
-            let pasteboard = NSPasteboard::pasteboardWithUniqueName();
-            pasteboard.clearContents();
+        /// System trzyma nazwany schowek także po zakończeniu procesu, dopóki go nie zwolnimy.
+        struct TestPasteboard(Retained<NSPasteboard>);
+
+        impl Drop for TestPasteboard {
+            fn drop(&mut self) {
+                // SAFETY: metoda bez argumentów i wyniku. objc2-app-kit jej nie udostępnia.
+                unsafe { msg_send![&*self.0, releaseGlobally] }
+            }
+        }
+
+        /// Osobny schowek, żeby test nie ruszał systemowego. Nazwa jest własna, bo
+        /// `pasteboardWithUniqueName` tworzy ją z czasu i równoległe testy dostawały ten sam schowek.
+        fn pasteboard(items: &[(&str, &[u8])]) -> TestPasteboard {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let number = NEXT.fetch_add(1, Ordering::Relaxed);
+            let name = format!("bazgroly-test-{}-{number}", std::process::id());
+            let pasteboard =
+                TestPasteboard(NSPasteboard::pasteboardWithName(&NSString::from_str(&name)));
+            pasteboard.0.clearContents();
             for (name, bytes) in items {
                 let data = NSData::with_bytes(bytes);
-                assert!(pasteboard.setData_forType(Some(&data), &NSString::from_str(name)));
+                assert!(
+                    pasteboard
+                        .0
+                        .setData_forType(Some(&data), &NSString::from_str(name))
+                );
             }
             pasteboard
         }
 
         #[test]
         fn obraz_w_schowku() {
-            let source = read(&pasteboard(&[
-                ("public.png", b"png"),
-                ("public.jpeg", b"jpeg"),
-            ]));
+            let source = read(&pasteboard(&[("public.png", b"png"), ("public.jpeg", b"jpeg")]).0);
             assert!(matches!(source, Some(Source::Data(data)) if data == b"jpeg"));
         }
 
@@ -79,7 +98,7 @@ mod macos {
                 ("public.tiff", &b"ikona"[..]),
                 ("public.file-url", url.as_bytes()),
             ];
-            let Some(Source::File(path)) = read(&pasteboard(&items)) else {
+            let Some(Source::File(path)) = read(&pasteboard(&items).0) else {
                 panic!("brak pliku");
             };
             // System może inaczej zapisać „ę", więc liczy się, czy plik się otwiera.
@@ -88,13 +107,13 @@ mod macos {
 
         #[test]
         fn bez_obrazu_nic_nie_wklejamy() {
-            assert!(read(&pasteboard(&[])).is_none());
+            assert!(read(&pasteboard(&[]).0).is_none());
             // SAFETY: stała systemowa.
             let text = unsafe { NSPasteboardTypeString }.to_string();
-            assert!(read(&pasteboard(&[(&text, b"tekst")])).is_none());
+            assert!(read(&pasteboard(&[(&text, b"tekst")]).0).is_none());
             let url = b"file:///tmp/list.pdf";
             let items = [("public.tiff", &b"ikona"[..]), ("public.file-url", url)];
-            assert!(read(&pasteboard(&items)).is_none());
+            assert!(read(&pasteboard(&items).0).is_none());
         }
     }
 }

@@ -1,0 +1,6 @@
+# Stała wersja, żeby nowe reguły clippy nie psuły CI w niezwiązanych PR-ach.
+# Podnoś ją osobnym PR-em.
+[toolchain]
+channel = "1.99.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
