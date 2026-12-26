@@ -13,3 +13,7 @@ Pięć domyślnych etykiet, bez zmian nazw. See `docs/agents/triage-labels.md`.
 ### Domain docs
 
 Single-context. Decyzje są w `docs/DECISIONS.md`, specyfikacja w `docs/SPEC.md`. See `docs/agents/domain.md`.
+
+### Agent factory
+
+`/next-ticket` bierze ticket i otwiera PR, `/review-pr` ocenia go w osobnym agencie, a scala właściciel repo. See `docs/agents/factory.md`.
