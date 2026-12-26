@@ -1,12 +1,11 @@
 name: CI
 
 on:
+  # Bez pomijania dokumentów: main wymaga wyniku CI, więc taki PR czekałby bez końca.
   pull_request:
-    paths-ignore: ["docs/**", "**.md"]
   # Na main także po to, żeby PR-y miały skąd wziąć pamięć podręczną.
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "**.md"]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +20,7 @@ env:
   CARGO_TERM_COLOR: always
 
 jobs:
-  # Jedno zadanie, bo minuty na macOS są drogie, a każde zaokrągla się w górę.
+  # Nazwy zadania wymaga reguła chroniąca main. Po zmianie nazwy trzeba poprawić też regułę.
   macos:
     name: Testy, clippy i fmt (macOS)
     runs-on: macos-latest
