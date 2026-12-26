@@ -192,15 +192,9 @@ impl App {
         self.photo_error = None;
     }
 
-    /// Wkleja zdjęcie po Cmd+V albo Ctrl+V.
+    /// Zdjęcie ze schowka na kartkę.
     fn paste(&mut self, ui: &Ui) {
-        // egui zamienia Cmd+V na własne zdarzenie, a Ctrl+V na Macu zostawia jako klawisz.
-        let pressed = ui.input_mut(|i| {
-            let event = |e: &Event| matches!(e, Event::Paste(_) | Event::PasteImage(_));
-            i.events.iter().any(event)
-                || i.consume_shortcut(&KeyboardShortcut::new(Modifiers::CTRL, Key::V))
-        });
-        if !pressed || self.photo.is_some() {
+        if self.photo.is_some() {
             return;
         }
         self.picker = None;
@@ -208,6 +202,18 @@ impl App {
         match clipboard::photo() {
             Some(source) => self.photo = Some(Picker::paste(source, ui.ctx())),
             None => self.photo_error = Some("W schowku nie ma zdjęcia"),
+        }
+    }
+
+    fn paste_shortcut(&mut self, ui: &Ui) {
+        // egui zamienia Cmd+V na własne zdarzenie, a Ctrl+V na Macu zostawia jako klawisz.
+        let pressed = ui.input_mut(|i| {
+            let event = |e: &Event| matches!(e, Event::Paste(_) | Event::PasteImage(_));
+            i.events.iter().any(event)
+                || i.consume_shortcut(&KeyboardShortcut::new(Modifiers::CTRL, Key::V))
+        });
+        if pressed {
+            self.paste(ui);
         }
     }
 
@@ -314,7 +320,7 @@ impl App {
         if new_page {
             self.new_page();
         }
-        let (_, photo) = widgets::bar_button(
+        let (photo_rect, photo) = widgets::bar_button(
             ui,
             pos2(new_page_rect.right() + 4.0, right.y),
             Side::Left,
@@ -326,6 +332,17 @@ impl App {
             self.picker = None;
             self.photo_error = None;
             self.photo = Some(Picker::open(frame, ui.ctx()));
+        }
+        let (_, paste) = widgets::bar_button(
+            ui,
+            pos2(photo_rect.right() + 4.0, right.y),
+            Side::Left,
+            include_image!("../assets/icons/paste.svg"),
+            "Wklej",
+            self.photo.is_none() && cfg!(target_os = "macos"),
+        );
+        if paste {
+            self.paste(ui);
         }
         let center = pos2(area.center().x + 80.0, right.y);
         if self.autosave.failed() {
@@ -466,7 +483,7 @@ impl App {
             area.min + vec2(100.0, 56.0),
             area.max - vec2(20.0, 72.0),
         ));
-        self.paste(ui);
+        self.paste_shortcut(ui);
         self.top_bar(ui, frame, area);
         self.tools(ui, area);
         self.colors(ui, area);
