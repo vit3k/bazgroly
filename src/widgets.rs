@@ -1,18 +1,24 @@
 //! Kontrolki według docs/makieta.html. Wymiary są w jednostkach makiety (okno 1280x800).
 
+use std::fmt::Debug;
+use std::hash::Hash;
+use std::sync::Arc;
+
 use bazgroly::Rgb;
 use eframe::egui::epaint::text::VariationCoords;
 use eframe::egui::text::{LayoutJob, TextFormat};
 use eframe::egui::{
-    self, Color32, CornerRadius, CursorIcon, FontId, Id, Image, ImageSource, Mesh, Pos2, Rect,
-    Response, Role, Sense, Stroke, Ui, WidgetInfo, pos2, vec2,
+    self, Color32, CursorIcon, FontId, Galley, Id, Image, ImageSource, Mesh, Pos2, Rect, Response,
+    Role, Sense, Stroke, Ui, WidgetInfo, pos2, vec2,
 };
 
 pub const BACKGROUND: Color32 = Color32::from_rgb(0xeb, 0xeb, 0xe8);
 pub const INK: Color32 = Color32::from_rgb(0x1e, 0x1e, 0x1c);
 pub const LINE: Color32 = Color32::from_rgb(0xd2, 0xd2, 0xcd);
 const RED: Color32 = Color32::from_rgb(0xc9, 0x36, 0x36);
+pub const SOFT: Color32 = Color32::from_rgb(0x6a, 0x6a, 0x66);
 const TRACK: Color32 = Color32::from_rgb(0xbd, 0xbd, 0xb7);
+const DASH: Color32 = Color32::from_rgb(0xa5, 0xa5, 0x9f);
 const HOVER: Color32 = Color32::from_rgba_premultiplied(0, 0, 0, 13);
 const OUTLINE: Color32 = Color32::from_rgba_premultiplied(0, 0, 0, 36);
 const DISABLED: f32 = 0.3;
@@ -56,11 +62,15 @@ pub fn color([r, g, b]: Rgb) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 
-fn label(ui: &Ui, text: &str, size: f32, color: Color32) -> std::sync::Arc<egui::Galley> {
+fn label(ui: &Ui, text: &str, size: f32, color: Color32) -> Arc<Galley> {
+    weighted(ui, text, size, 500.0, color)
+}
+
+fn weighted(ui: &Ui, text: &str, size: f32, weight: f32, color: Color32) -> Arc<Galley> {
     let format = TextFormat {
         font_id: FontId::proportional(size),
         color,
-        coords: VariationCoords::new([(b"wght", 500.0)]),
+        coords: VariationCoords::new([(b"wght", weight)]),
         ..Default::default()
     };
     ui.fonts_mut(|f| f.layout_job(LayoutJob::single_section(text.to_owned(), format)))
@@ -73,8 +83,13 @@ fn icon(ui: &Ui, source: ImageSource<'static>, center: Pos2, size: f32, color: C
 }
 
 fn click(ui: &Ui, rect: Rect, name: &str, selected: bool) -> Response {
+    click_as(ui, rect, name, name, selected)
+}
+
+/// `key` odróżnia przyciski o tej samej nazwie.
+fn click_as(ui: &Ui, rect: Rect, key: impl Hash + Debug, name: &str, selected: bool) -> Response {
     let response = ui
-        .interact(rect, Id::unique(name), Sense::click())
+        .interact(rect, Id::unique(key), Sense::click())
         .on_hover_cursor(CursorIcon::PointingHand);
     let enabled = ui.is_enabled();
     response.widget_info(|| WidgetInfo::selected(Role::Button, enabled, selected, name));
@@ -144,10 +159,120 @@ pub fn bar_button(
     (rect, enabled && response.clicked())
 }
 
+/// Główny przycisk ekranu lub panelu.
+pub fn big_button(ui: &Ui, rect: Rect, name: &str) -> bool {
+    let response = click(ui, rect, name, false);
+    ui.painter().rect_filled(rect, 8.0, INK);
+    text_at(ui, rect.center(), name, 15.0, Color32::WHITE);
+    response.clicked()
+}
+
+/// Napis wyśrodkowany w `center`.
+pub fn text_at(ui: &Ui, center: Pos2, text: &str, size: f32, color: Color32) {
+    let text = label(ui, text, size, color);
+    ui.painter().galley(center - text.size() / 2.0, text, color);
+}
+
+/// Napis zaczynający się w `left`, wyśrodkowany w pionie.
+pub fn text_from(ui: &Ui, left: Pos2, text: &str, size: f32, weight: f32, color: Color32) {
+    let text = weighted(ui, text, size, weight, color);
+    ui.painter()
+        .galley(left - vec2(0.0, text.size().y / 2.0), text, color);
+}
+
+/// Pusta ramka z ikoną, pierwsza w galerii.
+pub fn new_tile(ui: &Ui, rect: Rect, source: ImageSource<'static>, name: &str) -> bool {
+    let response = click(ui, rect, name, false);
+    if response.hovered() {
+        ui.painter().rect_filled(rect, 0.0, HOVER);
+    }
+    let corners = [
+        rect.left_top(),
+        rect.right_top(),
+        rect.right_bottom(),
+        rect.left_bottom(),
+        rect.left_top(),
+    ];
+    let line = Stroke::new(1.0, DASH);
+    ui.painter()
+        .extend(egui::Shape::dashed_line(&corners, line, 4.0, 3.0));
+    icon(ui, source, rect.center() - vec2(0.0, 14.0), 30.0, INK);
+    text_at(ui, rect.center() + vec2(0.0, 18.0), name, 15.0, INK);
+    response.clicked()
+}
+
+/// Miniatura pracy. Bez obrazu pokazuje `text`.
+pub fn work_tile(
+    ui: &Ui,
+    rect: Rect,
+    key: impl Hash + Debug,
+    name: &str,
+    image: Option<egui::TextureId>,
+    text: &str,
+    current: bool,
+) -> bool {
+    let response = click_as(ui, rect, ("otwórz", key), name, current);
+    ui.painter().rect_filled(rect, 0.0, Color32::WHITE);
+    if let Some(image) = image {
+        let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        ui.painter().image(image, rect, uv, Color32::WHITE);
+    } else {
+        text_at(ui, rect.center(), text, 15.0, SOFT);
+    }
+    let line = if current {
+        Stroke::new(3.0, INK)
+    } else if response.hovered() {
+        Stroke::new(2.0, SOFT)
+    } else {
+        Stroke::new(1.0, LINE)
+    };
+    ui.painter()
+        .rect_stroke(rect, 0.0, line, egui::StrokeKind::Outside);
+    response.clicked()
+}
+
+/// Przycisk usuwania dosunięty do `right`. `progress` 0-1 pokazuje, ile już trwa przytrzymanie.
+/// Zwraca, czy jest teraz wciśnięty.
+pub fn hold_button(
+    ui: &Ui,
+    right: Pos2,
+    key: impl Hash + Debug,
+    source: ImageSource<'static>,
+    text: &str,
+    progress: f32,
+) -> bool {
+    let color = if progress > 0.0 { INK } else { SOFT };
+    let galley = label(ui, text, 15.0, color);
+    let size = vec2(8.0 + 22.0 + 6.0 + galley.size().x + 12.0, 44.0);
+    let rect = Rect::from_min_size(right - vec2(size.x, size.y / 2.0), size);
+    let response = click_as(ui, rect, ("usuń", key), "Usuń, przytrzymaj", false);
+    if response.hovered() {
+        ui.painter().rect_filled(rect, 8.0, HOVER);
+    }
+    if progress > 0.0 {
+        let filled = Rect::from_min_size(rect.min, vec2(size.x * progress.min(1.0), size.y));
+        ui.painter()
+            .with_clip_rect(filled.intersect(ui.clip_rect()))
+            .rect_filled(rect, 8.0, RED.gamma_multiply(0.35));
+    }
+    icon(
+        ui,
+        source,
+        rect.left_center() + vec2(19.0, 0.0),
+        22.0,
+        color,
+    );
+    let at = rect.left_center() + vec2(36.0, -galley.size().y / 2.0);
+    ui.painter().galley(at, galley, color);
+    // Drżąca ręka może lekko zjechać z przycisku.
+    let near = ui
+        .input(|i| i.pointer.latest_pos())
+        .is_some_and(|pos| rect.expand(20.0).contains(pos));
+    response.is_pointer_button_down_on() && near
+}
+
 pub fn notice(ui: &Ui, center: Pos2, text: &str) {
-    let text = label(ui, text, 15.0, RED);
-    let at = center - text.size() / 2.0;
-    ui.painter().galley(at, text, RED);
+    text_at(ui, center, text, 15.0, RED);
 }
 
 /// Pionowy suwak, wartość 0-1, najwięcej na górze.
@@ -279,11 +404,7 @@ pub fn color_picker(ui: &Ui, corner: Pos2, hsv: &mut Hsv) -> (Rect, bool) {
             handle(ui, at, Hsv::color(hsv.hue, 1.0, 1.0));
 
             let button = Rect::from_min_max(pos2(inner.left(), inner.bottom() - 44.0), inner.max);
-            done = click(ui, button, "Gotowe", false).clicked();
-            ui.painter().rect_filled(button, CornerRadius::same(8), INK);
-            let text = label(ui, "Gotowe", 15.0, Color32::WHITE);
-            let at = button.center() - text.size() / 2.0;
-            ui.painter().galley(at, text, Color32::WHITE);
+            done = big_button(ui, button, "Gotowe");
         });
     (rect, done)
 }

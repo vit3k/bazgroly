@@ -1,4 +1,5 @@
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -14,8 +15,19 @@ const ALL: Rect = Rect {
 
 fn store() -> (TempDir, Store) {
     let folder = tempfile::tempdir().unwrap();
-    let store = Store::new(folder.path().join("Bazgroly"));
+    let store = Store::with_trash(folder.path().join("Bazgroly"), test_trash);
     (folder, store)
+}
+
+/// Kosz w katalogu testu, obok prac.
+fn test_trash(files: &[PathBuf]) -> io::Result<()> {
+    for file in files {
+        let root = file.ancestors().find(|p| p.ends_with("Bazgroly")).unwrap();
+        let trash = root.with_file_name("kosz");
+        fs::create_dir_all(&trash)?;
+        fs::rename(file, trash.join(file.file_name().unwrap()))?;
+    }
+    Ok(())
 }
 
 /// Półprzezroczysta kreska na wysokości `y`.
@@ -139,4 +151,77 @@ fn nieudany_zapis_zwraca_blad() {
     let file = folder.path().join("plik");
     fs::write(&file, "to nie katalog").unwrap();
     assert!(Store::new(&file).create().is_err());
+}
+
+#[test]
+fn galeria_pokazuje_najnowsze_prace_najpierw() {
+    let (_folder, store) = store();
+    assert!(store.works().is_empty());
+    let first = save(&store, &drawing(300.0));
+    let second = save(&store, &drawing(700.0));
+    let ids = || store.works().into_iter().map(|w| w.id).collect::<Vec<_>>();
+    assert_eq!(ids(), [second.clone(), first.clone()]);
+    store.save(&first, None, drawing(500.0).paint()).unwrap();
+    assert_eq!(ids(), [first, second]);
+}
+
+#[test]
+fn miniatura_to_pomniejszony_rysunek() {
+    let (_folder, store) = store();
+    let d = drawing(300.0);
+    let thumbnail = store.thumbnail(&save(&store, &d)).unwrap();
+    assert_eq!((thumbnail.width(), thumbnail.height()), (640, 400));
+    // Środek jednolitej kreski i pusta kartka mają dokładnie te same kolory co oryginał.
+    let whole = d.composite(ALL);
+    assert_ne!(whole[300 * WIDTH + 600], [255; 4]);
+    assert_eq!(thumbnail.pixel(150, 75), whole[300 * WIDTH + 600]);
+    assert_eq!(thumbnail.pixel(600, 350), [255; 4]);
+}
+
+#[test]
+fn uszkodzona_praca_nie_blokuje_galerii() {
+    let (folder, store) = store();
+    let broken = save(&store, &drawing(300.0));
+    fs::write(only_work(&folder).join("farba.png"), "to nie obraz").unwrap();
+    let good = save(&store, &drawing(700.0));
+    assert_eq!(store.works().len(), 2);
+    assert!(store.thumbnail(&broken).is_err());
+    assert!(store.thumbnail(&good).is_ok());
+}
+
+#[test]
+fn usuniecie_przenosi_do_kosza_prace_i_obraz() {
+    let (folder, store) = store();
+    let kept = save(&store, &drawing(300.0));
+    let deleted = save(&store, &drawing(700.0));
+    store.delete(&deleted).unwrap();
+
+    let left: Vec<_> = store.works().into_iter().map(|w| w.id).collect();
+    assert_eq!(left, [kept]);
+    assert_eq!(files(&folder.path().join("Bazgroly")).len(), 3);
+    assert_eq!(files(&folder.path().join("kosz")).len(), 3);
+}
+
+#[test]
+fn usunac_mozna_takze_gdy_brakuje_gotowego_obrazu() {
+    let (folder, store) = store();
+    let id = save(&store, &drawing(300.0));
+    let picture = files(folder.path())
+        .into_iter()
+        .find(|f| f.parent().unwrap().ends_with("Bazgroly"))
+        .unwrap();
+    fs::remove_file(picture).unwrap();
+    store.delete(&id).unwrap();
+    assert!(store.works().is_empty());
+}
+
+#[test]
+fn nieudane_usuniecie_zostawia_prace() {
+    let (folder, _) = store();
+    let store = Store::with_trash(folder.path().join("Bazgroly"), |_| {
+        Err(io::Error::other("kosz nie działa"))
+    });
+    let id = save(&store, &drawing(300.0));
+    assert!(store.delete(&id).is_err());
+    assert!(store.load(&id).is_ok());
 }

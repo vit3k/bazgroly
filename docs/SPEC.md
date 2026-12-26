@@ -61,10 +61,11 @@ Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają k
 - Po uruchomieniu otwiera się ostatnia praca, a gdy galeria jest pusta, czysta kartka.
 - Autozapis bez pytań i nazw: krótko po zakończeniu kreski, przy zmianie pracy i przy wyjściu.
 - Gdy zapis się nie uda, u góry widać komunikat, aplikacja próbuje dalej, a Nowa kartka zostawia rysunek na ekranie.
-- Uszkodzona praca jest pomijana i zostaje na dysku.
+- Uszkodzona praca nie otwiera się przy starcie. Zostaje na dysku, a w galerii ma napis zamiast miniatury.
 - Galeria pokazuje miniatury, najnowsze pierwsze. Otwarcie pracy pozwala rysować dalej z zachowaniem podziału na tło i farbę.
 - Nowa kartka o nic nie pyta, bieżąca praca zostaje w galerii *(założenie)*. Pustych kartek nie zapisujemy *(założenie)*. Kartka z samym zdjęciem nie jest pusta.
-- Dziecko może usunąć pracę przez przytrzymanie przycisku. Praca trafia do kosza systemowego.
+- Dziecko może usunąć pracę przez przytrzymanie przycisku. Praca trafia do kosza systemowego. Trzeba trzymać 1,2 s, krótsze naciśnięcie tylko podpowiada „Przytrzymaj”.
+- Galerię przewija się także piórem, przez przeciąganie.
 
 Układ plików *(założenie)*:
 
@@ -77,7 +78,7 @@ Układ plików *(założenie)*:
     praca.json                   wersja formatu, daty
 ```
 
-Zapis idzie do pliku tymczasowego, potem zmiana nazwy, żeby awaria nie zniszczyła pracy. Usunięcie przenosi do kosza zarówno PNG, jak i katalog pracy.
+Zapis idzie do pliku tymczasowego, potem zmiana nazwy, żeby awaria nie zniszczyła pracy. Usunięcie przenosi do kosza zarówno PNG, jak i katalog pracy. Żeby praca wróciła do galerii, rodzic przenosi jej katalog z kosza z powrotem do `.prace`.
 
 ## Okno i wygląd
 

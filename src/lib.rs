@@ -10,5 +10,5 @@ mod stroke;
 pub use bitmap::{Bitmap, Rect, Rgba};
 pub use drawing::{Drawing, HEIGHT, UNDO_STEPS, WIDTH};
 pub use fill::DEFAULT_TOLERANCE;
-pub use store::{Store, WorkId};
+pub use store::{Store, Trash, Work, WorkId};
 pub use stroke::{Brush, MOUSE_PRESSURE, Rgb, Sample, Tool};

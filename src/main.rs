@@ -1,4 +1,5 @@
 mod autosave;
+mod gallery;
 mod paper;
 mod pen;
 mod widgets;
@@ -10,12 +11,15 @@ use eframe::egui::{
 };
 
 use autosave::Autosave;
+use gallery::{Action, Gallery};
 use paper::{PaperTexture, View};
 use pen::{PenEvent, PenInput, Phase};
 use widgets::{Hsv, Side};
 
 /// Rozmiar okna, dla którego podano wymiary w makiecie.
 const DESIGN: egui::Vec2 = vec2(1280.0, 800.0);
+
+const SAVE_FAILED: &str = "Nie udało się zapisać rysunku";
 
 const COLORS: [(&str, Rgb); 24] = [
     ("czarny", [0x1d, 0x1d, 0x1f]),
@@ -56,6 +60,8 @@ enum Mode {
 struct App {
     drawing: Drawing,
     autosave: Autosave,
+    /// Otwarta galeria zasłania kartkę.
+    gallery: Option<Gallery>,
     /// Powstaje w pierwszej klatce, bo wcześniej egui nie zna limitu rozmiaru tekstury.
     texture: Option<PaperTexture>,
     pen: PenInput,
@@ -86,6 +92,7 @@ impl App {
         Self {
             drawing,
             autosave,
+            gallery: None,
             texture: None,
             pen: PenInput::new(ctx),
             view: View::fit(Rect::ZERO),
@@ -147,6 +154,65 @@ impl App {
         }
     }
 
+    /// Zwraca `false`, gdy rysunek musiał zostać, bo nie dało się go zapisać.
+    fn new_page(&mut self) -> bool {
+        self.drawing.end_stroke();
+        let page = self.autosave.new_page(&self.drawing);
+        let changed = page.is_some();
+        if let Some(page) = page {
+            self.drawing = page;
+        }
+        changed
+    }
+
+    fn open_gallery(&mut self, ui: &Ui) {
+        self.picker = None;
+        self.drawing.end_stroke();
+        self.autosave.settle(&self.drawing);
+        self.gallery = Some(Gallery::open(self.autosave.store(), ui.ctx()));
+    }
+
+    fn show_gallery(&mut self, ui: &mut Ui, area: Rect) {
+        let Some(gallery) = &mut self.gallery else {
+            return;
+        };
+        let current = self.autosave.current();
+        let notice = self.autosave.failed().then_some(SAVE_FAILED);
+        match gallery.show(ui, area, current, notice) {
+            None => {}
+            Some(Action::Back) => self.gallery = None,
+            Some(Action::New) => {
+                if self.new_page() {
+                    self.gallery = None;
+                }
+            }
+            // Ta sama praca zachowuje historię cofania.
+            Some(Action::Open(id)) if current == Some(&id) => self.gallery = None,
+            Some(Action::Open(id)) => match self.autosave.open(&self.drawing, &id) {
+                Ok(drawing) => {
+                    self.drawing = drawing;
+                    self.gallery = None;
+                }
+                Err(error) => {
+                    eprintln!("Nie udało się otworzyć rysunku: {error}");
+                    gallery.message = Some("Nie udało się otworzyć rysunku");
+                }
+            },
+            Some(Action::Delete(id)) => {
+                let result = self.autosave.delete(&id);
+                gallery.refresh(self.autosave.store());
+                match result {
+                    Ok(Some(page)) => self.drawing = page,
+                    Ok(None) => {}
+                    Err(error) => {
+                        eprintln!("Nie udało się usunąć rysunku: {error}");
+                        gallery.message = Some("Nie udało się usunąć rysunku");
+                    }
+                }
+            }
+        }
+    }
+
     fn top_bar(&mut self, ui: &Ui, area: Rect) {
         let right = pos2(area.right() - 12.0, area.top() + 28.0);
         let (redo_rect, redo) = widgets::bar_button(
@@ -165,23 +231,31 @@ impl App {
             "Cofnij",
             self.drawing.can_undo(),
         );
-        let (_, new_page) = widgets::bar_button(
+        let (gallery_rect, gallery) = widgets::bar_button(
             ui,
             pos2(area.left() + 12.0, right.y),
+            Side::Left,
+            include_image!("../assets/icons/gallery.svg"),
+            "Galeria",
+            true,
+        );
+        if gallery {
+            self.open_gallery(ui);
+        }
+        let (_, new_page) = widgets::bar_button(
+            ui,
+            pos2(gallery_rect.right() + 4.0, right.y),
             Side::Left,
             include_image!("../assets/icons/fresh.svg"),
             "Nowa kartka",
             true,
         );
         if new_page {
-            self.drawing.end_stroke();
-            if let Some(page) = self.autosave.new_page(&self.drawing) {
-                self.drawing = page;
-            }
+            self.new_page();
         }
         if self.autosave.failed() {
             let center = pos2(area.center().x, right.y);
-            widgets::notice(ui, center, "Nie udało się zapisać rysunku");
+            widgets::notice(ui, center, SAVE_FAILED);
         }
         // Na Macu działa i Cmd, i Ctrl. Skrót z Shiftem pierwszy, bo krótszy też by do niego pasował.
         let pressed = |shift| {
@@ -307,20 +381,9 @@ impl App {
         painter.circle_stroke(pos, diameter / 2.0, Stroke::new(1.0, Color32::WHITE));
         painter.circle_stroke(pos, diameter / 2.0 + 1.0, Stroke::new(1.0, widgets::INK));
     }
-}
 
-impl eframe::App for App {
-    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
-        let ctx = ui.ctx().clone();
-        // Pióro podaje punkty okna, a egui dzieli je przez swoją skalę.
-        let zoom = ctx.zoom_factor();
-        for event in self.pen.take(&ctx) {
-            let pos: Pos2 = event.pos / zoom;
-            self.handle_pen(PenEvent { pos, ..event });
-        }
-
-        let area = ctx.content_rect();
-        ui.painter().rect_filled(area, 0.0, widgets::BACKGROUND);
+    /// Ekran rysowania.
+    fn page(&mut self, ui: &Ui, area: Rect) {
         self.view = View::fit(Rect::from_min_max(
             area.min + vec2(100.0, 56.0),
             area.max - vec2(20.0, 72.0),
@@ -330,6 +393,30 @@ impl eframe::App for App {
         self.colors(ui, area);
         self.paper(ui);
         self.cursor(ui);
+    }
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        // Pióro podaje punkty okna, a egui dzieli je przez swoją skalę.
+        let zoom = ctx.zoom_factor();
+        let gallery = self.gallery.is_some();
+        for event in self.pen.take(&ctx) {
+            if gallery {
+                continue;
+            }
+            let pos: Pos2 = event.pos / zoom;
+            self.handle_pen(PenEvent { pos, ..event });
+        }
+
+        let area = ctx.content_rect();
+        ui.painter().rect_filled(area, 0.0, widgets::BACKGROUND);
+        if gallery {
+            self.show_gallery(ui, area);
+        } else {
+            self.page(ui, area);
+        }
         self.autosave.update(&self.drawing, &ctx);
 
         // Cały interfejs rośnie razem z oknem.

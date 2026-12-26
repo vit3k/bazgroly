@@ -92,6 +92,8 @@ Zdjęcia z iPhone'a to zwykle HEIC, a crate `image` go nie czyta. Na macOS dekod
 
 Dziecko nie musi pamiętać o zapisie ani wymyślać nazw. Usuwanie jest dozwolone, ale do kosza systemowego, więc rodzic może pracę odzyskać.
 
+Na macOS usuwamy przez `NSFileManager`, a nie Findera: bez dodatkowej zgody systemu i bez dźwięku. Koszt: w Koszu może brakować polecenia „Odłóż”, więc plik trzeba przeciągnąć ręcznie.
+
 ## D13. Wygląd minimalistyczny
 
 Neutralne tło, ikony liniowe z podpisami i kolory jako kółka, żeby najważniejsza była kartka. Odrzucono styl „pudełko kredek", w którym narzędzia i kolory wyglądały jak przedmioty, bo był zbyt dziecinny.

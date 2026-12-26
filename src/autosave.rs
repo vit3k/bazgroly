@@ -104,24 +104,63 @@ impl Autosave {
         }
     }
 
-    /// Zapisuje bieżącą pracę i zwraca czystą kartkę. Gdy zapis się nie uda, zwraca `None`,
-    /// bo rysunek na ekranie jest wtedy jedyną kopią.
-    pub fn new_page(&mut self, drawing: &Drawing) -> Option<Drawing> {
+    pub fn store(&self) -> Option<&Store> {
+        self.store.as_ref()
+    }
+
+    pub fn current(&self) -> Option<&WorkId> {
+        self.id.as_ref()
+    }
+
+    /// Zapisuje bieżącą pracę i czeka na wynik. Zwraca `false`, gdy rysunek na ekranie
+    /// jest jedyną kopią, bo zapis się nie udał.
+    pub fn settle(&mut self, drawing: &Drawing) -> bool {
         self.save_if_changed(drawing);
+        self.wait();
+        !self.failed || drawing.is_blank()
+    }
+
+    /// Zapisuje bieżącą pracę i zwraca czystą kartkę albo `None`, gdy zapis się nie uda.
+    pub fn new_page(&mut self, drawing: &Drawing) -> Option<Drawing> {
+        self.settle(drawing)
+            .then(|| self.switch(None, Drawing::default()))
+    }
+
+    /// Zapisuje bieżącą pracę i otwiera inną. Przy błędzie bieżąca zostaje.
+    pub fn open(&mut self, drawing: &Drawing, id: &WorkId) -> io::Result<Drawing> {
+        let store = self.store.clone().ok_or(io::ErrorKind::NotFound)?;
+        if !self.settle(drawing) {
+            return Err(io::Error::other("bieżący rysunek nie jest zapisany"));
+        }
+        let opened = store.load(id)?;
+        Ok(self.switch(Some(id.clone()), opened))
+    }
+
+    /// Przenosi pracę do kosza. Gdy to była bieżąca, zwraca czystą kartkę.
+    pub fn delete(&mut self, id: &WorkId) -> io::Result<Option<Drawing>> {
+        // Trwający zapis odtworzyłby usunięte pliki.
+        self.wait();
+        let store = self.store.as_ref().ok_or(io::ErrorKind::NotFound)?;
+        store.delete(id)?;
+        let current = self.id.as_ref() == Some(id);
+        Ok(current.then(|| self.switch(None, Drawing::default())))
+    }
+
+    fn switch(&mut self, id: Option<WorkId>, drawing: Drawing) -> Drawing {
+        self.id = id;
+        self.saved_revision = drawing.revision();
+        self.save_at = None;
+        self.failed = self.store.is_none();
+        drawing
+    }
+
+    fn wait(&mut self) {
         while self.waiting > 0 {
             let Ok(result) = self.results.recv() else {
                 break;
             };
             self.finished(result);
         }
-        if self.failed && !drawing.is_blank() {
-            return None;
-        }
-        let page = Drawing::default();
-        self.id = None;
-        self.saved_revision = page.revision();
-        self.save_at = None;
-        Some(page)
     }
 
     /// Zapisuje resztę i czeka, aż wszystko trafi na dysk.
@@ -185,4 +224,64 @@ impl Autosave {
 
 fn save(store: &Store, job: &Job) -> io::Result<()> {
     store.save(&job.id, job.background.as_ref(), &job.paint)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::Path;
+
+    use super::*;
+
+    fn start(folder: &Path) -> (Autosave, Drawing) {
+        let store = Store::with_trash(folder.join("prace"), |files| {
+            files.iter().try_for_each(|file| {
+                if file.is_dir() {
+                    fs::remove_dir_all(file)
+                } else {
+                    fs::remove_file(file)
+                }
+            })
+        });
+        Autosave::start(Some(store), &Context::default())
+    }
+
+    #[test]
+    fn usunieta_biezaca_praca_nie_wraca() {
+        let folder = tempfile::tempdir().unwrap();
+        let (mut autosave, mut drawing) = start(folder.path());
+        drawing.fill(10, 10, [220, 30, 30], 0);
+        // Zapis jeszcze trwa w tle.
+        autosave.save(&drawing);
+        let id = autosave.current().unwrap().clone();
+        let page = autosave.delete(&id).unwrap().unwrap();
+        assert!(page.is_blank());
+        autosave.finish(&page);
+        assert!(autosave.store().unwrap().works().is_empty());
+    }
+
+    #[test]
+    fn niezapisany_rysunek_nie_znika_przy_otwieraniu_innego() {
+        let folder = tempfile::tempdir().unwrap();
+        let (mut autosave, mut drawing) = start(folder.path());
+        drawing.fill(10, 10, [220, 30, 30], 0);
+        assert!(autosave.settle(&drawing));
+        let first = autosave.current().unwrap().clone();
+        let mut second = autosave.new_page(&drawing).unwrap();
+        second.fill(10, 10, [30, 60, 200], 0);
+
+        // Plik w miejscu katalogu prac: zapis nie ma jak się udać.
+        let (works, aside) = (folder.path().join("prace"), folder.path().join("obok"));
+        fs::rename(&works, &aside).unwrap();
+        fs::write(&works, "").unwrap();
+        assert!(autosave.open(&second, &first).is_err());
+        assert!(autosave.new_page(&second).is_none());
+        assert!(autosave.failed());
+
+        fs::remove_file(&works).unwrap();
+        fs::rename(&aside, &works).unwrap();
+        assert!(autosave.open(&second, &first).is_ok());
+        assert_eq!(autosave.current(), Some(&first));
+        assert_eq!(autosave.store().unwrap().works().len(), 2);
+    }
 }
