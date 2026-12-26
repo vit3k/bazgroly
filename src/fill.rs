@@ -8,6 +8,9 @@ pub const DEFAULT_TOLERANCE: u16 = 90;
 /// O tyle pikseli kolor wchodzi pod półprzezroczyste brzegi kresek, żeby nie została jasna obwódka.
 const EDGE: usize = 2;
 
+/// Farba nie ma szumu jak zdjęcie, więc nawet blada kreska ma być granicą.
+const PAINT_TOLERANCE: u16 = 30;
+
 /// Wokół farby zamykamy szczeliny do dwóch takich promieni, bo kredka zostawia w konturze dziurki.
 const GAP: usize = 4;
 
@@ -27,9 +30,15 @@ pub(crate) fn region(
     let similar: Vec<bool> = image
         .pixels()
         .iter()
-        .map(|p| {
+        .zip(paint.pixels())
+        .map(|(p, paint)| {
+            let limit = if paint[3] > 0 {
+                tolerance.min(PAINT_TOLERANCE)
+            } else {
+                tolerance
+            };
             let difference: u16 = (0..3).map(|c| u16::from(p[c].abs_diff(target[c]))).sum();
-            difference <= tolerance
+            difference <= limit
         })
         .collect();
 

@@ -137,39 +137,52 @@ fn zakret_jest_zaokraglony() {
 }
 
 #[test]
-fn nacisk_zmienia_grubosc_pedzla_i_gumki() {
+fn nacisk_zmienia_grubosc_gumki() {
     let line = [(20.0, 75.0), (100.0, 75.0), (180.0, 75.0)];
     let width = |pressure| {
         let mut d = Drawing::new(W, H);
-        stroke(&mut d, brush(Tool::Paintbrush, RED, 40.0), pressure, &line);
-        thickness(&d, 100)
+        d.fill(0, 0, RED, 0);
+        stroke(&mut d, brush(Tool::Eraser, RED, 40.0), pressure, &line);
+        H - thickness(&d, 100)
     };
     let (light, medium, full) = (width(0.0), width(0.4), width(1.0));
-    assert!(light >= 8, "lekki dotyk ma być widoczny: {light}");
+    assert!(light >= 8, "lekki dotyk ma ścierać: {light}");
     assert!(light < medium && medium < full, "{light} {medium} {full}");
     assert_eq!(full, 40);
-
-    let mut d = Drawing::new(W, H);
-    d.fill(0, 0, RED, 0);
-    stroke(&mut d, brush(Tool::Eraser, RED, 40.0), 0.0, &line);
-    assert_eq!(H - thickness(&d, 100), light);
 }
 
 #[test]
-fn nacisk_zmienia_krycie_kredki_a_nie_grubosc() {
+fn nacisk_zmienia_krycie_pedzla_i_kredki_a_nie_grubosc() {
     let line = [(20.0, 75.0), (180.0, 75.0)];
-    let draw = |pressure| {
-        let mut d = Drawing::new(W, H);
-        stroke(&mut d, brush(Tool::Crayon, RED, 40.0), pressure, &line);
-        let rows = (0..H)
-            .filter(|&y| (60..140).any(|x| d.paint().pixel(x, y)[3] > 0))
-            .count();
-        let ink: u64 = d.paint().pixels().iter().map(|p| u64::from(p[3])).sum();
-        (rows, ink)
-    };
-    let ((light_rows, light_ink), (full_rows, full_ink)) = (draw(0.1), draw(1.0));
-    assert!(light_rows.abs_diff(full_rows) <= 1);
-    assert!(light_ink > 0 && light_ink * 3 < full_ink * 2);
+    for tool in [Tool::Paintbrush, Tool::Crayon] {
+        let draw = |pressure| {
+            let mut d = Drawing::new(W, H);
+            stroke(&mut d, brush(tool, RED, 40.0), pressure, &line);
+            let rows = (0..H)
+                .filter(|&y| (60..140).any(|x| d.paint().pixel(x, y)[3] > 0))
+                .count();
+            let ink: u64 = d.paint().pixels().iter().map(|p| u64::from(p[3])).sum();
+            (rows, ink)
+        };
+        let ((light_rows, light_ink), (full_rows, full_ink)) = (draw(0.1), draw(1.0));
+        assert!(light_rows.abs_diff(full_rows) <= 1, "{tool:?}");
+        assert!(light_ink > 0 && light_ink * 3 < full_ink * 2, "{tool:?}");
+    }
+}
+
+#[test]
+fn lekka_kreska_pedzla_jest_widoczna_i_rowna() {
+    let mut d = Drawing::new(W, H);
+    let there_and_back = [(20.0, 75.0), (180.0, 75.0), (20.0, 75.0)];
+    stroke(
+        &mut d,
+        brush(Tool::Paintbrush, RED, 40.0),
+        0.0,
+        &there_and_back,
+    );
+    let alpha = d.paint().pixel(100, 75)[3];
+    assert!((20..40).contains(&alpha), "{alpha}");
+    assert!((30..90).all(|x| d.paint().pixel(x, 75)[3] == alpha));
 }
 
 #[test]
@@ -193,9 +206,9 @@ fn skok_nacisku_jest_wygladzany() {
         ));
     }
     d.end_stroke();
-    let widest = (30..160).map(|x| thickness(&d, x)).max().unwrap();
-    let usual = thickness(&d, 50);
-    assert!(widest > usual && widest < 33, "{usual} {widest}");
+    let alpha = |x| d.paint().pixel(x, 75)[3];
+    let (usual, strongest) = (alpha(50), (30..160).map(alpha).max().unwrap());
+    assert!(strongest > usual && strongest < 204, "{usual} {strongest}");
 }
 
 #[test]
@@ -454,5 +467,33 @@ fn nacisk_dziala_takze_przy_stojacym_zegarze() {
     d.begin_stroke(brush(Tool::Paintbrush, RED, 40.0), sample(0));
     (1..=160).for_each(|i| d.extend_stroke(sample(i)));
     d.end_stroke();
-    assert!(thickness(&d, 170) > 2 * thickness(&d, 25));
+    let alpha = |x| u16::from(d.paint().pixel(x, 75)[3]);
+    assert!(alpha(170) > 2 * alpha(5));
+}
+
+#[test]
+fn polowa_nacisku_daje_najwyzej_polowe_krycia_pedzla() {
+    let mut d = Drawing::new(W, H);
+    let line = [(20.0, 75.0), (180.0, 75.0)];
+    stroke(&mut d, brush(Tool::Paintbrush, RED, 40.0), 0.5, &line);
+    let alpha = d.paint().pixel(100, 75)[3];
+    assert!((100..=128).contains(&alpha), "{alpha}");
+}
+
+#[test]
+fn blady_kontur_zatrzymuje_wypelnianie() {
+    let mut d = Drawing::new(W, H);
+    let corners = [
+        (40.0, 40.0),
+        (120.0, 40.0),
+        (120.0, 100.0),
+        (40.0, 100.0),
+        (40.0, 40.0),
+    ];
+    for side in corners.windows(2) {
+        stroke(&mut d, brush(Tool::Paintbrush, BLUE, 12.0), 0.0, side);
+    }
+    d.fill(80, 70, RED, DEFAULT_TOLERANCE);
+    assert_eq!(seen(&d, 80, 70), opaque(RED));
+    assert_eq!(seen(&d, 10, 10), WHITE);
 }

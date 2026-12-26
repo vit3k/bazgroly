@@ -23,12 +23,12 @@ Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają k
 
 | Narzędzie | Działanie | Nacisk zmienia |
 |---|---|---|
-| Pędzel | gładka, kryjąca kreska | grubość |
+| Pędzel | gładka kreska | krycie |
 | Kredka | kreska z fakturą papieru | krycie |
 | Gumka | ściera tylko farbę, nigdy zdjęcie | grubość *(założenie)* |
 | Wypełnianie | zalewa obszar wybranym kolorem | nic |
 
-- Krzywa nacisku jest miękka: lekki dotyk ma zostawiać widoczną kreskę.
+- Krycie rośnie prawie równo z naciskiem, żeby łatwo było rysować lekko. Najsłabszy dotyk zostawia bladą, ale widoczną kreskę.
 - Suwak płynnej grubości z podglądem.
 - Wybranie koloru przy włączonej gumce przełącza na pędzel.
 - 24 kolory w palecie oraz próbnik własnego koloru.
@@ -42,6 +42,7 @@ Aplikacja do użytku domowego dla dziecka 7+. Dziecko czyta, więc ikony mają k
 ## Cofanie
 
 - Cofnij i ponów, minimum 20 kroków *(założenie)*.
+- Skróty: Cmd+Z albo Ctrl+Z cofa, z Shiftem ponawia.
 - Obejmuje kreski, gumkę, wypełnianie i zmianę tła *(założenie)*.
 - Historia nie jest zapisywana na dysku *(założenie)*.
 

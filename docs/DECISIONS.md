@@ -42,6 +42,8 @@ Stan na 2026-12-26. Wersje bibliotek sprawdzono tego dnia.
 - Sterownik oznacza zdarzenia pióra jako `TabletPoint`: wszystkie 29 kresek rozpoznane poprawnie.
 - Nacisk od 0,003 do 0,996, 251 różnych wartości, czyli około 256 poziomów.
 - Około 200 próbek na sekundę przy szybkich kreskach. Kółka są gładkie, a kreska trafia pod czubek pióra.
+- Sterownik zgłasza dotknięcie już od nacisku około 0,3%. Słabszego dotyku aplikacja nie widzi.
+- Pierwsze 1-2 próbki po dotknięciu przychodzą jako `MouseMoved` z naciskiem, a nie `LeftMouseDragged`. Trzeba je doliczyć do kreski.
 - W kilku szybkich kreskach nacisk skacze między próbkami nawet o 0,5, więc rdzeń powinien go lekko wygładzać.
 - Stały nacisk bez pióra sprawdzono na gładziku, nie na osobnej myszy.
 - Tablet działał jako kopia ekranu Maca. Praca jako drugi monitor pozostaje do sprawdzenia w zadaniu 6.
@@ -60,7 +62,9 @@ Pierwotnie zakładano 3-8 lat. Po zmianie: podpisy przy ikonach, 24 kolory z pr�
 
 ## D6. Nacisk zależny od narzędzia
 
-Pędzel zmienia grubość, kredka krycie. Bez ustawień dla dziecka. Odrzucono zmianę obu naraz, bo lekki dotyk dawałby ledwo widoczną kreskę.
+Pędzel i kredka zmieniają krycie, a gumka grubość. Bez ustawień dla dziecka. Odrzucono zmianę grubości i krycia naraz, bo lekki dotyk dawałby ledwo widoczną kreskę.
+
+Pierwotnie nacisk zmieniał grubość pędzla. Po próbie prawdziwym piórem zmieniono to na krycie, a grubość ustawia tylko suwak. Krzywa krycia jest prawie liniowa, bo przy miękkiej kreska ciemniała za szybko.
 
 ## D7. Gumka nie rusza zdjęcia
 
@@ -70,7 +74,7 @@ Zdjęcie i farba to osobne warstwy. Odrzucono wtopienie zdjęcia w kartkę, bo �
 
 Granice wyznaczają farba i zdjęcie, co dobrze działa na kolorowankach z wyraźnym konturem. Znany koszt: na zwykłych zdjęciach krawędzie mogą być poszarpane, stąd tolerancja koloru.
 
-Kredka zostawia w konturze dziurki, przez które kolor zalewał całą kartkę. Dlatego wypełnianie zamyka szczeliny do około 8 px, ale tylko w farbie. W zdjęciu szum dziurawiłby wypełnienie, więc tam granice są dokładne.
+Kredka zostawia w konturze dziurki, przez które kolor zalewał całą kartkę. Dlatego wypełnianie zamyka szczeliny do około 8 px, ale tylko w farbie. W zdjęciu szum dziurawiłby wypełnienie, więc tam granice są dokładne. Z tego samego powodu farba ma mniejszą tolerancję koloru niż zdjęcie: blada kreska też ma zatrzymywać kolor.
 
 ## D9. Stała kartka 2560x1600
 

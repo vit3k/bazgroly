@@ -72,7 +72,12 @@ impl App {
         let ctx = &cc.egui_ctx;
         egui_extras::install_image_loaders(ctx);
         ctx.set_theme(egui::Theme::Light);
-        ctx.options_mut(|o| o.zoom_with_keyboard = false);
+        ctx.options_mut(|o| {
+            o.zoom_with_keyboard = false;
+            // Pióro w ręce dziecka drży i długo stoi na przycisku, a to nadal ma być kliknięcie.
+            o.input_options.max_click_dist = 40.0;
+            o.input_options.max_click_duration = f64::INFINITY;
+        });
         install_font(ctx);
         Self {
             drawing: Drawing::default(),
@@ -153,13 +158,17 @@ impl App {
             "Cofnij",
             self.drawing.can_undo(),
         );
-        // Dłuższy skrót pierwszy, bo krótszy też by do niego pasował.
-        let pressed = |modifiers| {
-            ui.input_mut(|i| i.consume_shortcut(&KeyboardShortcut::new(modifiers, Key::Z)))
+        // Na Macu działa i Cmd, i Ctrl. Skrót z Shiftem pierwszy, bo krótszy też by do niego pasował.
+        let pressed = |shift| {
+            ui.input_mut(|i| {
+                [Modifiers::COMMAND, Modifiers::CTRL]
+                    .into_iter()
+                    .any(|m| i.consume_shortcut(&KeyboardShortcut::new(m | shift, Key::Z)))
+            })
         };
-        if pressed(Modifiers::COMMAND | Modifiers::SHIFT) || redo {
+        if pressed(Modifiers::SHIFT) || redo {
             self.drawing.redo();
-        } else if pressed(Modifiers::COMMAND) || undo {
+        } else if pressed(Modifiers::NONE) || undo {
             self.drawing.undo();
         }
     }

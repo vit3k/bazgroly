@@ -7,16 +7,20 @@ pub type Rgb = [u8; 3];
 /// Nacisk podawany dla myszy i gładzika: kreska ma wtedy pełną wybraną grubość.
 pub const MOUSE_PRESSURE: f32 = 1.0;
 
-/// Najlżejszy dotyk nadal zostawia tyle grubości albo krycia.
+/// Krycie pędzla przy najlżejszym dotyku.
+const LIGHTEST_PAINT: f32 = 0.1;
+/// Krycie kredki i grubość gumki przy najlżejszym dotyku.
 const LIGHTEST: f32 = 0.25;
-/// Poniżej 1 krzywa jest miękka: lekki nacisk daje wyraźny efekt.
-const PRESSURE_GAMMA: f32 = 0.6;
+/// Krzywa krycia. Powyżej 1 jasne kreski zajmują większą część zakresu nacisku.
+const OPACITY_GAMMA: f32 = 1.2;
+/// Krzywa grubości gumki. Poniżej 1 lekki nacisk daje wyraźny efekt.
+const WIDTH_GAMMA: f32 = 0.6;
 /// Stała czasowa wygładzania nacisku, w sekundach.
 const PRESSURE_SMOOTHING: f64 = 0.012;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Tool {
-    /// Kryjąca kreska, nacisk zmienia grubość.
+    /// Gładka kreska, nacisk zmienia krycie.
     Paintbrush,
     /// Faktura papieru, nacisk zmienia krycie.
     Crayon,
@@ -28,7 +32,7 @@ pub enum Tool {
 pub struct Brush {
     pub tool: Tool,
     pub color: Rgb,
-    /// Średnica przy pełnym nacisku, w pikselach kartki.
+    /// Średnica w pikselach kartki. Dla gumki przy pełnym nacisku.
     pub size: f32,
 }
 
@@ -161,10 +165,15 @@ impl Stroke {
 }
 
 fn dab(brush: Brush, sample: Sample, pressure: f32) -> Dab {
-    let strength = LIGHTEST + (1.0 - LIGHTEST) * pressure.powf(PRESSURE_GAMMA);
+    let (lightest, gamma) = match brush.tool {
+        Tool::Paintbrush => (LIGHTEST_PAINT, OPACITY_GAMMA),
+        Tool::Crayon => (LIGHTEST, OPACITY_GAMMA),
+        Tool::Eraser => (LIGHTEST, WIDTH_GAMMA),
+    };
+    let strength = lightest + (1.0 - lightest) * pressure.powf(gamma);
     let (width, opacity) = match brush.tool {
-        Tool::Paintbrush | Tool::Eraser => (strength, 1.0),
-        Tool::Crayon => (1.0, strength),
+        Tool::Eraser => (strength, 1.0),
+        Tool::Paintbrush | Tool::Crayon => (1.0, strength),
     };
     Dab {
         x: sample.x,

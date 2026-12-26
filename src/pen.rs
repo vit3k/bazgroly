@@ -65,7 +65,8 @@ mod macos {
             });
             let mask = NSEventMask::LeftMouseDown
                 | NSEventMask::LeftMouseDragged
-                | NSEventMask::LeftMouseUp;
+                | NSEventMask::LeftMouseUp
+                | NSEventMask::MouseMoved;
             // SAFETY: blok zawsze zwraca otrzymane, poprawne zdarzenie.
             let monitor =
                 unsafe { NSEvent::addLocalMonitorForEventsMatchingMask_handler(mask, &block) }
@@ -88,10 +89,13 @@ mod macos {
     }
 
     fn read(event: &NSEvent, mtm: MainThreadMarker) -> Option<PenEvent> {
+        let is_pen = |event: &NSEvent| event.subtype() == NSEventSubtype::TabletPoint;
         let phase = match event.r#type() {
             NSEventType::LeftMouseDown => Phase::Down,
             NSEventType::LeftMouseDragged => Phase::Move,
             NSEventType::LeftMouseUp => Phase::Up,
+            // Sterownik BOSTO zgłasza pierwsze próbki po dotknięciu jako zwykły ruch, ale z naciskiem.
+            NSEventType::MouseMoved if is_pen(event) && event.pressure() > 0.0 => Phase::Move,
             _ => return None,
         };
         let view = event.window(mtm)?.contentView()?;
@@ -102,7 +106,7 @@ mod macos {
             view.bounds().size.height - point.y
         };
         // Gładzik też podaje nacisk, więc o piórze decyduje podtyp.
-        let pressure = if event.subtype() == NSEventSubtype::TabletPoint {
+        let pressure = if is_pen(event) {
             event.pressure()
         } else {
             MOUSE_PRESSURE
